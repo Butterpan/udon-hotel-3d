@@ -182,7 +182,7 @@
       <div class="brand-badge">3D</div>
       <div class="brand-text">
         <h1 class="brand-title">อาคารโรงแรมและปฏิบัติการท่องเที่ยว</h1>
-        <p class="brand-sub">วิทยาลัยอาชีวศึกษาอุดรธานี • 5 ชั้น • 39.3 × 30.4 ม. • เสมือนจริง</p>
+        <p class="brand-sub">วิทยาลัยอาชีวศึกษาอุดรธานี • 5 ชั้น • 39.3 × 30.4 ม.</p>
       </div>
     </div>
     <button id="mobileMenuBtn">เมนู</button>
@@ -293,11 +293,10 @@
         </div>
       </div>
       <div class="spec-box">
-        <strong style="color:var(--fg);">รายละเอียดสถาปัตยกรรม (จากแบบ A-10 – A-41)</strong><br />
-        • โครงสร้าง คสล. ระบบกริด 1–10 (39.30 ม.) × A–G (30.40 ม.)<br />
-        • หลังคากระเบื้องคอนกรีตแผ่นเรียบสีน้ำตาลเข้ม (Black Wood) พร้อมครอบสันและเชิงชายคอมโพสิต<br />
-        • กันสาดหน้าอาคารโครงเหล็กถัก (Space Truss) พร้อมทางลาดคนพิการ (Ramp 1) และลานจอดรถ<br />
-        • ชั้น 4 ห้องพักปฏิบัติการ 11 ห้อง (เตียงเดี่ยว/คู่/Connecting/VIP 4/11) พร้อมระเบียงและ CDU แอร์
+        <strong style="color:var(--fg);">โครงสร้างแกนตั้งและสัญจร (ตามแบบ A-10 – A-40)</strong><br />
+        • ปล่องลิฟต์ คสล. ติดแนวกริด 10 (แถว D–E) สูงถึง +19.20 ม. พร้อมโถงลิฟต์ทุกชั้น<br />
+        • บันไดหลัก ST-03 (พับผ้า 2 ช่วง + ชานพัก) แนวกริด 8–9 และบันได ST-04 แนวกริด 3–4 ใต้หลังคาโปร่งแสง<br />
+        • ผนังเจาะช่องหน้าต่างและประตูจริงทุกบาน (บานเลื่อนอัตโนมัติ AD1, บานเลื่อนระเบียง AD9, ประตูไม้ D4)
       </div>
     </div>
   </aside>
@@ -392,49 +391,30 @@
     }
   };
 
-  // ==================== SKY GRADIENT SHADER ====================
+  // ==================== SKY & ARCHITECTURAL SHADERS ====================
   const VS_SKY = `
     attribute vec2 aQuad;
     varying vec2 vUv;
-    void main() {
-      vUv = aQuad * 0.5 + 0.5;
-      gl_Position = vec4(aQuad, 0.9999, 1.0);
-    }
+    void main() { vUv = aQuad * 0.5 + 0.5; gl_Position = vec4(aQuad, 0.9999, 1.0); }
   `;
   const FS_SKY = `
     precision mediump float;
     varying vec2 vUv;
-    uniform vec3 uTopCol;
-    uniform vec3 uHorCol;
-    uniform vec3 uBotCol;
+    uniform vec3 uTopCol, uHorCol, uBotCol;
     void main() {
       float t = vUv.y;
-      vec3 col = t > 0.45
-        ? mix(uHorCol, uTopCol, smoothstep(0.45, 1.0, t))
-        : mix(uBotCol, uHorCol, smoothstep(0.0, 0.45, t));
+      vec3 col = t > 0.45 ? mix(uHorCol, uTopCol, smoothstep(0.45, 1.0, t)) : mix(uBotCol, uHorCol, smoothstep(0.0, 0.45, t));
       gl_FragColor = vec4(col, 1.0);
     }
   `;
 
-  // ==================== REALISTIC ARCHITECTURAL PBR-LIKE SHADER ====================
-  // Material IDs (aMat):
-  // 0 = architectural stucco/concrete wall
-  // 1 = architectural reflective glass (warm glow at night)
-  // 2 = ribbed teak wood / PU facade cladding
-  // 3 = dark-brown concrete flat tile roof (courses + tile joints)
-  // 4 = warm emissive architectural lamp / signage
-  // 5 = lush grass / foliage micro-texture
-  // 6 = concrete pavement / road joints
-  // 7 = painted metal / car clearcoat
   const VS_MESH = `
     attribute vec3 aPos;
     attribute vec3 aNorm;
     attribute vec4 aColor;
     attribute float aMat;
-    uniform mat4 uMVP;
-    uniform mat4 uModel;
-    varying vec3 vWorldPos;
-    varying vec3 vNorm;
+    uniform mat4 uMVP, uModel;
+    varying vec3 vWorldPos, vNorm;
     varying vec4 vColor;
     varying float vMat;
     void main() {
@@ -448,19 +428,11 @@
   `;
   const FS_MESH = `
     precision mediump float;
-    varying vec3 vWorldPos;
-    varying vec3 vNorm;
+    varying vec3 vWorldPos, vNorm;
     varying vec4 vColor;
     varying float vMat;
-    uniform vec3 uSunDir;
-    uniform vec3 uSunColor;
-    uniform vec3 uSkyColor;
-    uniform vec3 uGroundColor;
-    uniform vec3 uCamPos;
-    uniform vec3 uFogColor;
-    uniform float uNightFactor;
-    uniform float uArchMode;
-    uniform float uXrayAlpha;
+    uniform vec3 uSunDir, uSunColor, uSkyColor, uGroundColor, uCamPos, uFogColor;
+    uniform float uNightFactor, uArchMode, uXrayAlpha;
 
     float hash21(vec2 p) {
       p = fract(p * vec2(123.34, 456.21));
@@ -474,23 +446,16 @@
       vec3 V = normalize(uCamPos - vWorldPos);
       vec3 H = normalize(L + V);
 
-      float ndl = max(dot(N, L), 0.0);
       float wrapNdl = max((dot(N, L) + 0.18) / 1.18, 0.0);
       float backLight = max(dot(N, -L), 0.0) * 0.14;
       float hemi = N.y * 0.5 + 0.5;
       vec3 ambient = mix(uGroundColor, uSkyColor, hemi);
 
-      // Architectural height & crevice AO
-      float groundAO = smoothstep(0.0, 2.2, vWorldPos.y);
-      float floorJoint = abs(fract((vWorldPos.y - 0.60) / 3.50) - 0.5);
-      float ao = mix(0.76, 1.0, groundAO);
-      if (abs(N.y) < 0.25) {
-        ao *= 0.94 + 0.06 * smoothstep(0.0, 0.06, floorJoint);
-      }
+      float groundAO = smoothstep(0.0, 2.0, vWorldPos.y);
+      float ao = mix(0.78, 1.0, groundAO);
 
       vec3 baseCol = vColor.rgb;
-      float specStr = 0.06;
-      float specPow = 16.0;
+      float specStr = 0.06, specPow = 16.0;
 
       if (uArchMode > 0.5) {
         float lum = dot(baseCol, vec3(0.299, 0.587, 0.114));
@@ -498,65 +463,48 @@
         if (vMat > 0.5 && vMat < 1.5) baseCol = vec3(0.55, 0.72, 0.85);
         if (vMat > 2.5 && vMat < 3.5) baseCol = vec3(0.42, 0.46, 0.52);
       } else {
-        // Procedural architectural surface textures
         if (vMat < 0.5) {
-          // Stucco micro-grain
-          float grain = hash21(floor(vWorldPos.xz * 8.0 + vWorldPos.y * 8.0)) * 0.035 - 0.017;
+          float grain = (hash21(floor(vWorldPos.xz * 8.0 + vWorldPos.y * 8.0)) - 0.5) * 0.028;
           baseCol += vec3(grain);
         } else if (vMat > 1.5 && vMat < 2.5) {
-          // Ribbed teak wood / PU facade cladding
           float rib = 0.90 + 0.10 * sin((vWorldPos.x + vWorldPos.z) * 26.0);
-          float grain = 0.97 + 0.03 * sin(vWorldPos.y * 12.0 + vWorldPos.x * 5.0);
-          baseCol *= rib * grain;
+          baseCol *= rib;
           specStr = 0.16; specPow = 24.0;
         } else if (vMat > 2.5 && vMat < 3.5) {
-          // Dark-brown concrete flat tile roof courses + overlapping vertical seams
           float course = smoothstep(0.0, 0.18, fract(vWorldPos.y * 4.2));
           float seamX = smoothstep(0.0, 0.07, abs(fract((vWorldPos.x + vWorldPos.z) * 2.2) - 0.5));
-          float tileVar = 0.95 + 0.05 * hash21(floor(vec2(vWorldPos.x + vWorldPos.z, vWorldPos.y) * 3.0));
-          baseCol *= (0.84 + 0.16 * course) * (0.92 + 0.08 * seamX) * tileVar;
+          baseCol *= (0.85 + 0.15 * course) * (0.92 + 0.08 * seamX);
           specStr = 0.22; specPow = 28.0;
         } else if (vMat > 4.5 && vMat < 5.5) {
-          // Grass & tropical foliage variation
           float patch1 = sin(vWorldPos.x * 0.45) * cos(vWorldPos.z * 0.45) * 0.05;
-          float blade = (hash21(floor(vWorldPos.xz * 5.0)) - 0.5) * 0.06;
+          float blade = (hash21(floor(vWorldPos.xz * 5.0)) - 0.5) * 0.05;
           baseCol += vec3(patch1 * 0.4, patch1 + blade, patch1 * 0.2);
           specStr = 0.02;
         } else if (vMat > 5.5 && vMat < 6.5) {
-          // Concrete driveway expansion joints
           float jx = smoothstep(0.0, 0.035, abs(fract(vWorldPos.x * 0.25) - 0.5));
           float jz = smoothstep(0.0, 0.035, abs(fract(vWorldPos.z * 0.25) - 0.5));
-          float grit = (hash21(floor(vWorldPos.xz * 7.0)) - 0.5) * 0.035;
-          baseCol = baseCol * (0.91 + 0.09 * min(jx, jz)) + vec3(grit);
+          baseCol *= (0.91 + 0.09 * min(jx, jz));
           specStr = 0.08;
         } else if (vMat > 6.5) {
-          // Metallic / automotive clearcoat
-          specStr = 0.55; specPow = 64.0;
+          specStr = 0.52; specPow = 60.0;
         }
       }
 
       vec3 col = baseCol * (ambient * ao + uSunColor * (wrapNdl * 0.82 + backLight));
-      float spec = pow(max(dot(N, H), 0.0), specPow);
-      col += uSunColor * spec * specStr;
+      col += uSunColor * pow(max(dot(N, H), 0.0), specPow) * specStr;
 
       if (vMat > 0.5 && vMat < 1.5) {
-        // Glass Fresnel sky reflection + warm lit hotel interior at night
         float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
         float gSpec = pow(max(dot(N, H), 0.0), 64.0);
-        vec3 reflCol = mix(uSkyColor * 1.15, vec3(0.85, 0.93, 1.0), 0.35);
-        col = mix(col, reflCol, fresnel * 0.55) + uSunColor * gSpec * 0.75;
+        col = mix(col, mix(uSkyColor * 1.15, vec3(0.85, 0.93, 1.0), 0.35), fresnel * 0.52) + uSunColor * gSpec * 0.72;
         float roomSeed = 0.68 + 0.32 * sin(floor(vWorldPos.x * 0.35) * 2.1 + floor(vWorldPos.y * 0.3) * 3.7);
-        vec3 warmGlow = vec3(1.0, 0.79, 0.46) * roomSeed;
-        col = mix(col, warmGlow, uNightFactor * 0.80);
+        col = mix(col, vec3(1.0, 0.79, 0.46) * roomSeed, uNightFactor * 0.80);
       } else if (vMat > 3.5 && vMat < 4.5) {
-        // Emissive lamps / illuminated signage
         col = mix(baseCol * 0.95, baseCol * 1.45, 0.35 + 0.65 * uNightFactor);
       }
 
-      float dist = length(uCamPos - vWorldPos);
-      float fog = smoothstep(85.0, 210.0, dist);
+      float fog = smoothstep(85.0, 210.0, length(uCamPos - vWorldPos));
       col = mix(col, uFogColor, fog * 0.82);
-
       gl_FragColor = vec4(col, vColor.a * uXrayAlpha);
     }
   `;
@@ -564,10 +512,7 @@
   const VS_LINE = `
     attribute vec3 aPos;
     uniform mat4 uMVP;
-    void main() {
-      gl_Position = uMVP * vec4(aPos, 1.0);
-      gl_Position.z -= 0.0005 * gl_Position.w;
-    }
+    void main() { gl_Position = uMVP * vec4(aPos, 1.0); gl_Position.z -= 0.0005 * gl_Position.w; }
   `;
   const FS_LINE = `
     precision mediump float;
@@ -576,16 +521,13 @@
   `;
 
   function compile(type, src) {
-    const s = gl.createShader(type);
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
     return s;
   }
   function createProg(vs, fs) {
     const p = gl.createProgram();
-    gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
-    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, vs)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
     gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
     return p;
@@ -594,7 +536,6 @@
   const meshProg = createProg(VS_MESH, FS_MESH);
   const lineProg = createProg(VS_LINE, FS_LINE);
 
-  // Fullscreen sky quad buffer
   const skyBuf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
@@ -603,12 +544,12 @@
   const GX = [0, 5.65, 11.30, 15.30, 19.30, 23.30, 27.30, 31.30, 35.30, 39.30].map(v => v - 19.65);
   const GZ_MAP = {
     A: 15.20,
-    B: 15.20 - 5.65,
-    C: 15.20 - 11.30,
-    D: 15.20 - 16.95,
-    E: 15.20 - 22.60,
-    F: 15.20 - 24.75,
-    G: 15.20 - 30.40
+    B: 15.20 - 5.65,  // 9.55
+    C: 15.20 - 11.30, // 3.90
+    D: 15.20 - 16.95, // -1.75
+    E: 15.20 - 22.60, // -7.40
+    F: 15.20 - 24.75, // -9.55
+    G: 15.20 - 30.40  // -15.20
   };
   const gx = n => GX[n - 1];
   const gz = ch => GZ_MAP[ch];
@@ -640,6 +581,7 @@
     if (x0 > x1) [x0, x1] = [x1, x0];
     if (y0 > y1) [y0, y1] = [y1, y0];
     if (z0 > z1) [z0, z1] = [z1, z0];
+    if (x1 - x0 < 0.005 || y1 - y0 < 0.005 || z1 - z0 < 0.005) return;
     const isTrans = (col[3] !== undefined && col[3] < 0.99);
     const target = isTrans ? buckets[floor].trans : buckets[floor].opaque;
     const v000=[x0,y0,z0], v100=[x1,y0,z0], v110=[x1,y1,z0], v010=[x0,y1,z0];
@@ -652,157 +594,11 @@
     pushQuad(target, v000, v100, v101, v001, col, mat);
     if (addEdges && !isTrans) {
       const e = buckets[floor].edges;
-      const segs = [
+      for (const [a, b] of [
         [v000,v100],[v100,v101],[v101,v001],[v001,v000],
         [v010,v110],[v110,v111],[v111,v011],[v011,v010],
         [v000,v010],[v100,v110],[v101,v111],[v001,v011]
-      ];
-      for (const [a, b] of segs) e.push(a[0],a[1],a[2], b[0],b[1],b[2]);
-    }
-  }
-
-  // Stepped architectural hip roof with fascia, soffit, ridge cap & hip tiles
-  function addHipRoof(floor, x0, z0, x1, z1, yBase, yRidge, overhang, col, fasciaCol) {
-    if (x0 > x1) [x0, x1] = [x1, x0];
-    if (z0 > z1) [z0, z1] = [z1, z0];
-    const rx0 = x0 - overhang, rx1 = x1 + overhang;
-    const rz0 = z0 - overhang, rz1 = z1 + overhang;
-    const w = rx1 - rx0, d = rz1 - rz0;
-
-    // Stepped white composite fascia & dark soffit underside
-    addBox(floor, rx0 + 0.08, yBase - 0.30, rz0 + 0.08, rx1 - 0.08, yBase - 0.14, rz1 - 0.08, [0.82, 0.81, 0.78, 1], 0, false);
-    addBox(floor, rx0, yBase - 0.16, rz0, rx1, yBase + 0.05, rz1, fasciaCol, 0, true);
-
-    const target = buckets[floor].opaque;
-    const e = buckets[floor].edges;
-    const c00 = [rx0, yBase, rz0], c10 = [rx1, yBase, rz0];
-    const c11 = [rx1, yBase, rz1], c01 = [rx0, yBase, rz1];
-    const capCol = [col[0]*0.78, col[1]*0.78, col[2]*0.78, 1];
-
-    if (w >= d) {
-      const inset = d * 0.45;
-      const r0 = [rx0 + inset, yRidge, (rz0 + rz1) * 0.5];
-      const r1 = [rx1 - inset, yRidge, (rz0 + rz1) * 0.5];
-      pushQuad(target, c01, c11, r1, r0, col, 3);
-      pushQuad(target, c10, c00, r0, r1, col, 3);
-      pushTri(target, c00, c01, r0, col, 3);
-      pushTri(target, c11, c10, r1, col, 3);
-      // Ridge cap beam
-      addBox(floor, r0[0]-0.1, yRidge-0.04, r0[2]-0.14, r1[0]+0.1, yRidge+0.12, r1[2]+0.14, capCol, 3, false);
-      for (const [a,b] of [[c00,r0],[c01,r0],[c10,r1],[c11,r1],[r0,r1]]) e.push(a[0],a[1],a[2], b[0],b[1],b[2]);
-    } else {
-      const inset = w * 0.45;
-      const r0 = [(rx0 + rx1) * 0.5, yRidge, rz0 + inset];
-      const r1 = [(rx0 + rx1) * 0.5, yRidge, rz1 - inset];
-      pushQuad(target, c00, c01, r1, r0, col, 3);
-      pushQuad(target, c11, c10, r0, r1, col, 3);
-      pushTri(target, c10, c00, r0, col, 3);
-      pushTri(target, c01, c11, r1, col, 3);
-      addBox(floor, r0[0]-0.14, yRidge-0.04, r0[2]-0.1, r1[0]+0.14, yRidge+0.12, r1[2]+0.1, capCol, 3, false);
-      for (const [a,b] of [[c00,r0],[c10,r0],[c01,r1],[c11,r1],[r0,r1]]) e.push(a[0],a[1],a[2], b[0],b[1],b[2]);
-    }
-  }
-
-  function addCylinder(floor, cx, y0, cz, r, y1, segs, col, mat = 0) {
-    const target = buckets[floor].opaque;
-    for (let i = 0; i < segs; i++) {
-      const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2;
-      const x0 = cx + Math.cos(a0)*r, z0 = cz + Math.sin(a0)*r;
-      const x1 = cx + Math.cos(a1)*r, z1 = cz + Math.sin(a1)*r;
-      pushQuad(target, [x0,y0,z0], [x1,y0,z1], [x1,y1,z1], [x0,y1,z0], col, mat);
-      pushTri(target, [cx,y1,cz], [x0,y1,z0], [x1,y1,z1], col, mat);
-    }
-  }
-
-  // Sculpted multi-tiered tropical tree with contact shadow
-  function addTree(floor, cx, cz, scale = 1.0) {
-    // Contact shadow disc
-    addBox(floor, cx-1.5*scale, 0.01, cz-1.5*scale, cx+1.5*scale, 0.03, cz+1.5*scale, [0.16, 0.25, 0.13, 0.45], 0, false);
-    addCylinder(floor, cx, 0.0, cz, 0.18*scale, 1.8*scale, 8, [0.38, 0.26, 0.17, 1], 2);
-    // Layered organic canopy
-    const c1 = [0.20, 0.40, 0.18, 1], c2 = [0.26, 0.48, 0.21, 1], c3 = [0.32, 0.55, 0.25, 1];
-    addBox(floor, cx-1.35*scale, 1.6*scale, cz-1.25*scale, cx+1.35*scale, 2.8*scale, cz+1.25*scale, c1, 5, false);
-    addBox(floor, cx-1.05*scale, 2.5*scale, cz-1.05*scale, cx+1.05*scale, 3.7*scale, cz+1.05*scale, c2, 5, false);
-    addBox(floor, cx-0.65*scale, 3.4*scale, cz-0.65*scale, cx+0.65*scale, 4.35*scale, cz+0.65*scale, c3, 5, false);
-  }
-
-  // Detailed 3D Sedan with cabin, windows, lights, wheels & ground shadow
-  function addCar(floor, cx, y0, cz, bodyCol) {
-    // Ground contact shadow
-    addBox(floor, cx-1.05, y0+0.01, cz-2.3, cx+1.05, y0+0.03, cz+2.3, [0.15, 0.16, 0.18, 0.50], 0, false);
-    // Lower chassis & bumpers
-    addBox(floor, cx-0.92, y0+0.24, cz-2.18, cx+0.92, y0+0.55, cz+2.18, [0.22, 0.24, 0.27, 1], 7, false);
-    // Sculpted body (hood, doors, trunk)
-    addBox(floor, cx-0.90, y0+0.42, cz-2.15, cx+0.90, y0+0.92, cz+2.15, bodyCol, 7, true);
-    // Glass cabin
-    addBox(floor, cx-0.78, y0+0.92, cz-1.15, cx+0.78, y0+1.45, cz+0.88, [0.24, 0.36, 0.46, 0.88], 1, false);
-    // Cabin roof panel
-    addBox(floor, cx-0.76, y0+1.44, cz-0.95, cx+0.76, y0+1.53, cz+0.68, bodyCol, 7, false);
-    // Headlights (warm white) & Taillights (red)
-    addBox(floor, cx-0.82, y0+0.58, cz+2.13, cx-0.46, y0+0.76, cz+2.19, [1.0, 0.96, 0.82, 1], 4, false);
-    addBox(floor, cx+0.46, y0+0.58, cz+2.13, cx+0.82, y0+0.76, cz+2.19, [1.0, 0.96, 0.82, 1], 4, false);
-    addBox(floor, cx-0.82, y0+0.60, cz-2.19, cx-0.46, y0+0.76, cz-2.13, [0.85, 0.18, 0.16, 1], 4, false);
-    addBox(floor, cx+0.46, y0+0.60, cz-2.19, cx+0.82, y0+0.76, cz-2.13, [0.85, 0.18, 0.16, 1], 4, false);
-    // Wheels + silver alloy rims
-    for (const wx of [cx-0.88, cx+0.88]) {
-      for (const wz of [cz-1.38, cz+1.38]) {
-        addBox(floor, wx-0.14, y0, wz-0.34, wx+0.14, y0+0.58, wz+0.34, [0.14,0.15,0.17,1], 0, false);
-        addBox(floor, wx-0.16, y0+0.12, wz-0.20, wx+0.16, y0+0.46, wz+0.20, [0.76,0.79,0.82,1], 7, false);
-      }
-    }
-  }
-
-  // Garden bollard lamp (glows at night)
-  function addBollardLamp(floor, x, y0, z) {
-    addBox(floor, x-0.08, y0, z-0.08, x+0.08, y0+0.65, z+0.08, [0.22,0.24,0.28,1], 7, false);
-    addBox(floor, x-0.09, y0+0.65, z-0.09, x+0.09, y0+0.86, z+0.09, [1.0, 0.86, 0.56, 1], 4, false);
-  }
-
-  // Interior hotel bed with headboard, duvet, runner, pillows & nightstands
-  function addHotelBed(floor, bx, y0, bz, facingZ = 1, isKing = false) {
-    const hw = isKing ? 1.05 : 0.88, hd = 1.02;
-    const headZ = facingZ > 0 ? bz - hd : bz + hd;
-    // Wooden headboard panel
-    addBox(floor, bx-hw-0.45, y0, headZ - 0.07, bx+hw+0.45, y0+1.18, headZ + 0.07, C.woodTeak, 2, false);
-    // Bed frame & white mattress
-    addBox(floor, bx-hw, y0, bz-hd, bx+hw, y0+0.22, bz+hd, C.woodDark, 2, false);
-    addBox(floor, bx-hw+0.03, y0+0.22, bz-hd+0.03, bx+hw-0.03, y0+0.54, bz+hd-0.03, C.bedWhite, 0, true);
-    // Decorative bed runner at foot
-    const footZ0 = facingZ > 0 ? bz + hd - 0.65 : bz - hd + 0.15;
-    const footZ1 = facingZ > 0 ? bz + hd - 0.15 : bz - hd + 0.65;
-    addBox(floor, bx-hw+0.01, y0+0.54, footZ0, bx+hw-0.01, y0+0.59, footZ1, C.bedAccent, 0, false);
-    // Two pillows
-    const pilZ = facingZ > 0 ? bz - hd + 0.30 : bz + hd - 0.30;
-    addBox(floor, bx-hw+0.12, y0+0.54, pilZ-0.18, bx-0.06, y0+0.68, pilZ+0.18, [0.98,0.97,0.94,1], 0, false);
-    addBox(floor, bx+0.06, y0+0.54, pilZ-0.18, bx+hw-0.12, y0+0.68, pilZ+0.18, [0.98,0.97,0.94,1], 0, false);
-    // Nightstands + warm bedside lamps
-    for (const sx of [bx-hw-0.28, bx+hw+0.28]) {
-      addBox(floor, sx-0.18, y0, headZ-0.22*facingZ, sx+0.18, y0+0.46, headZ+0.22*facingZ, C.woodDark, 2, false);
-      addBox(floor, sx-0.07, y0+0.46, headZ+0.05*facingZ-0.07, sx+0.07, y0+0.66, headZ+0.05*facingZ+0.07, [1.0, 0.88, 0.60, 1], 4, false);
-    }
-  }
-
-  // Interior staircase flight
-  function addStairFlight(floor, x0, y0, z0, width, rise, run, steps, dirZ = 1) {
-    const sy = rise / steps, sz = run / steps;
-    for (let i = 0; i < steps; i++) {
-      const cz0 = z0 + i * sz * dirZ;
-      const cz1 = z0 + (i + 1) * sz * dirZ;
-      addBox(floor, x0, y0 + i * sy, Math.min(cz0, cz1), x0 + width, y0 + (i + 1) * sy, Math.max(cz0, cz1), C.floorMarble, 0, false);
-    }
-  }
-
-  // Dining table with 4 chairs
-  function addDiningSet(floor, tx, y0, tz) {
-    addBox(floor, tx-0.68, y0+0.72, tz-0.46, tx+0.68, y0+0.79, tz+0.46, C.woodDark, 2, false);
-    addBox(floor, tx-0.10, y0, tz-0.10, tx+0.10, y0+0.72, tz+0.10, C.frameDark, 7, false);
-    const chCol = [0.46, 0.34, 0.24, 1];
-    for (const dx of [-0.36, 0.36]) {
-      for (const dz of [-0.66, 0.66]) {
-        addBox(floor, tx+dx-0.18, y0+0.42, tz+dz-0.16, tx+dx+0.18, y0+0.47, tz+dz+0.16, chCol, 2, false);
-        addBox(floor, tx+dx-0.18, y0+0.47, tz+dz+(dz>0?0.12:-0.16), tx+dx+0.18, y0+0.84, tz+dz+(dz>0?0.16:-0.12), chCol, 2, false);
-        addBox(floor, tx+dx-0.15, y0, tz+dz-0.13, tx+dx+0.15, y0+0.42, tz+dz+0.13, C.frameDark, 0, false);
-      }
+      ]) e.push(a[0],a[1],a[2], b[0],b[1],b[2]);
     }
   }
 
@@ -810,14 +606,17 @@
     wallWhite:  [0.92, 0.91, 0.88, 1],
     wallCream:  [0.88, 0.86, 0.82, 1],
     wallGray:   [0.78, 0.77, 0.74, 1],
-    wallDark:   [0.36, 0.38, 0.42, 1],
+    wallTrim:   [0.64, 0.65, 0.67, 1],
     frameDark:  [0.19, 0.21, 0.25, 1],
-    steel:      [0.32, 0.35, 0.39, 1],
+    steel:      [0.42, 0.45, 0.49, 1],
+    steelLight: [0.74, 0.77, 0.80, 1],
     woodTeak:   [0.74, 0.49, 0.29, 1],
-    woodDark:   [0.50, 0.32, 0.19, 1],
+    woodDoor:   [0.60, 0.39, 0.22, 1],
+    woodDark:   [0.46, 0.29, 0.17, 1],
+    shaftAccent:[0.82, 0.80, 0.76, 1],
     roofBrown:  [0.25, 0.17, 0.13, 1],
     roofFascia: [0.95, 0.94, 0.91, 1],
-    glass:      [0.32, 0.50, 0.64, 0.66],
+    glass:      [0.32, 0.50, 0.64, 0.62],
     canopyGlass:[0.62, 0.72, 0.80, 0.48],
     concrete:   [0.75, 0.75, 0.72, 1],
     road:       [0.52, 0.54, 0.57, 1],
@@ -832,72 +631,310 @@
     lampWarm:   [1.0, 0.88, 0.62, 1]
   };
 
-  function buildHotel() {
-    function addWindowWallZ(floor, x0, x1, y0, y1, z, panes = 3, withTransom = true) {
-      const th = 0.14;
-      addBox(floor, x0, y0, z-th/2, x1, y0+0.09, z+th/2, C.frameDark, 7, false);
-      addBox(floor, x0, y1-0.09, z-th/2, x1, y1, z+th/2, C.frameDark, 7, false);
-      if (withTransom && (y1 - y0) > 2.2) {
-        addBox(floor, x0, y1-0.65, z-th/2, x1, y1-0.57, z+th/2, C.frameDark, 7, false);
-      }
-      for (let i = 0; i <= panes; i++) {
-        const mx = x0 + (x1 - x0) * (i / panes);
-        addBox(floor, mx-0.045, y0, z-th/2, mx+0.045, y1, z+th/2, C.frameDark, 7, false);
-      }
-      addBox(floor, x0+0.05, y0+0.09, z-0.025, x1-0.05, y1-0.09, z+0.025, C.glass, 1, false);
+  // ==================== PROPER ARCHITECTURAL BUILDERS ====================
+  // 1. Glass window assembly (no overlapping wall behind it!)
+  function addWindowZ(floor, x0, x1, y0, y1, z, panes = 2, withTransom = true) {
+    const th = 0.14;
+    addBox(floor, x0, y0, z-th/2, x1, y0+0.08, z+th/2, C.frameDark, 7, false);
+    addBox(floor, x0, y1-0.08, z-th/2, x1, y1, z+th/2, C.frameDark, 7, false);
+    if (withTransom && (y1 - y0) > 2.2) {
+      addBox(floor, x0, y1-0.62, z-th/2, x1, y1-0.55, z+th/2, C.frameDark, 7, false);
     }
-    function addWindowWallX(floor, z0, z1, y0, y1, x, panes = 2) {
-      const th = 0.14;
-      addBox(floor, x-th/2, y0, z0, x+th/2, y0+0.09, z1, C.frameDark, 7, false);
-      addBox(floor, x-th/2, y1-0.09, z0, x+th/2, y1, z1, C.frameDark, 7, false);
-      for (let i = 0; i <= panes; i++) {
-        const mz = z0 + (z1 - z0) * (i / panes);
-        addBox(floor, x-th/2, y0, mz-0.045, x+th/2, y1, mz+0.045, C.frameDark, 7, false);
-      }
-      addBox(floor, x-0.025, y0+0.09, z0+0.05, x+0.025, y1-0.09, z1-0.05, C.glass, 1, false);
+    for (let i = 0; i <= panes; i++) {
+      const mx = x0 + (x1 - x0) * (i / panes);
+      addBox(floor, mx-0.04, y0, z-th/2, mx+0.04, y1, z+th/2, C.frameDark, 7, false);
     }
-    function addWallWithDoorZ(floor, x0, x1, y0, y1, z, doorCenterX, doorW = 1.0, doorH = 2.15, col = C.wallWhite) {
-      const d0 = doorCenterX - doorW/2, d1 = doorCenterX + doorW/2;
-      if (d0 > x0 + 0.05) addBox(floor, x0, y0, z-0.08, d0, y1, z+0.08, col, 0, false);
-      if (d1 < x1 - 0.05) addBox(floor, d1, y0, z-0.08, x1, y1, z+0.08, col, 0, false);
-      addBox(floor, d0, y0+doorH, z-0.08, d1, y1, z+0.08, col, 0, false);
-      // Door frame
-      addBox(floor, d0-0.04, y0, z-0.09, d0+0.04, y0+doorH, z+0.09, C.woodDark, 2, false);
-      addBox(floor, d1-0.04, y0, z-0.09, d1+0.04, y0+doorH, z+0.09, C.woodDark, 2, false);
-      addBox(floor, d0, y0+doorH-0.04, z-0.09, d1, y0+doorH+0.04, z+0.09, C.woodDark, 2, false);
+    addBox(floor, x0+0.04, y0+0.08, z-0.02, x1-0.04, y1-0.08, z+0.02, C.glass, 1, false);
+  }
+  function addWindowX(floor, z0, z1, y0, y1, x, panes = 2, withTransom = true) {
+    const th = 0.14;
+    addBox(floor, x-th/2, y0, z0, x+th/2, y0+0.08, z1, C.frameDark, 7, false);
+    addBox(floor, x-th/2, y1-0.08, z0, x+th/2, y1, z1, C.frameDark, 7, false);
+    if (withTransom && (y1 - y0) > 2.2) {
+      addBox(floor, x-th/2, y1-0.62, z0, x+th/2, y1-0.55, z1, C.frameDark, 7, false);
     }
+    for (let i = 0; i <= panes; i++) {
+      const mz = z0 + (z1 - z0) * (i / panes);
+      addBox(floor, x-th/2, y0, mz-0.04, x+th/2, y1, mz+0.04, C.frameDark, 7, false);
+    }
+    addBox(floor, x-0.02, y0+0.08, z0+0.04, x+0.02, y1-0.08, z1-0.04, C.glass, 1, false);
+  }
 
-    // ==================== FLOOR 0: SITE, LANDSCAPE, CURBS, CARS & LIGHTING ====================
+  // 2. Pierced Wall Builders: cuts REAL physical openings for windows & doors (zero solid-wall Z-fighting!)
+  // openings: array of { a0, a1, b0, b1, type: 'window'|'door-wood'|'door-glass'|'open', panes?, openDir? }
+  function addPiercedWallZ(floor, x0, x1, y0, y1, z, thick, col, mat, openings) {
+    const z0 = z - thick/2, z1 = z + thick/2;
+    const ops = [...openings].sort((a, b) => a.a0 - b.a0);
+    let curX = x0;
+    for (const op of ops) {
+      const ox0 = Math.max(curX, op.a0), ox1 = Math.min(x1, op.a1);
+      if (ox0 > curX + 0.02) addBox(floor, curX, y0, z0, ox0, y1, z1, col, mat, true);
+      // Sill below opening
+      if (op.b0 > y0 + 0.02) addBox(floor, ox0, y0, z0, ox1, op.b0, z1, col, mat, true);
+      // Lintel/header above opening
+      if (op.b1 < y1 - 0.02) addBox(floor, ox0, op.b1, z0, ox1, y1, z1, col, mat, true);
+      // Fill opening with actual window or door
+      if (op.type === 'window') {
+        addWindowZ(floor, ox0, ox1, op.b0, op.b1, z, op.panes || 2, op.transom !== false);
+      } else if (op.type === 'door-wood') {
+        // Wooden door frame + wooden door leaf + metallic lever handle
+        addBox(floor, ox0, op.b0, z0-0.015, ox0+0.06, op.b1, z1+0.015, C.woodDark, 2, false);
+        addBox(floor, ox1-0.06, op.b0, z0-0.015, ox1, op.b1, z1+0.015, C.woodDark, 2, false);
+        addBox(floor, ox0, op.b1-0.06, z0-0.015, ox1, op.b1, z1+0.015, C.woodDark, 2, false);
+        if (op.ajar) {
+          // Slightly open wooden door leaf (pivoted inward so you can walk/see through!)
+          const dw = (ox1 - ox0 - 0.12) * 0.85;
+          const dir = op.openDir || 1;
+          addBox(floor, ox0+0.06, op.b0+0.02, z, ox0+0.12, op.b1-0.06, z + dw*dir, C.woodDoor, 2, true);
+        } else {
+          // Closed paneled wooden door + stainless lever handle
+          addBox(floor, ox0+0.06, op.b0+0.01, z-0.025, ox1-0.06, op.b1-0.06, z+0.025, C.woodDoor, 2, true);
+          addBox(floor, ox1-0.24, op.b0+0.98, z-0.06, ox1-0.11, op.b0+1.04, z+0.06, C.steelLight, 7, false);
+        }
+      } else if (op.type === 'door-glass') {
+        // Automatic sliding glass entrance / balcony door (AD1 / AD9)
+        addWindowZ(floor, ox0, ox1, op.b0, op.b1, z, op.panes || 2, true);
+        // Push/pull stainless bar handles at center
+        const midX = (ox0 + ox1) * 0.5;
+        addBox(floor, midX-0.16, op.b0+0.95, z-0.06, midX-0.11, op.b0+1.45, z+0.06, C.steelLight, 7, false);
+        addBox(floor, midX+0.11, op.b0+0.95, z-0.06, midX+0.16, op.b0+1.45, z+0.06, C.steelLight, 7, false);
+      }
+      curX = Math.max(curX, ox1);
+    }
+    if (curX < x1 - 0.02) addBox(floor, curX, y0, z0, x1, y1, z1, col, mat, true);
+  }
+
+  function addPiercedWallX(floor, z0, z1, y0, y1, x, thick, col, mat, openings) {
+    const x0 = x - thick/2, x1 = x + thick/2;
+    const ops = [...openings].sort((a, b) => a.a0 - b.a0);
+    let curZ = z0;
+    for (const op of ops) {
+      const oz0 = Math.max(curZ, op.a0), oz1 = Math.min(z1, op.a1);
+      if (oz0 > curZ + 0.02) addBox(floor, x0, y0, curZ, x1, y1, oz0, col, mat, true);
+      if (op.b0 > y0 + 0.02) addBox(floor, x0, y0, oz0, x1, op.b0, oz1, col, mat, true);
+      if (op.b1 < y1 - 0.02) addBox(floor, x0, op.b1, oz0, x1, y1, oz1, col, mat, true);
+      if (op.type === 'window') {
+        addWindowX(floor, oz0, oz1, op.b0, op.b1, x, op.panes || 2, op.transom !== false);
+      } else if (op.type === 'door-wood') {
+        addBox(floor, x0-0.015, op.b0, oz0, x1+0.015, op.b1, oz0+0.06, C.woodDark, 2, false);
+        addBox(floor, x0-0.015, op.b0, oz1-0.06, x1+0.015, op.b1, oz1, C.woodDark, 2, false);
+        addBox(floor, x0-0.015, op.b1-0.06, oz0, x1+0.015, op.b1, oz1, C.woodDark, 2, false);
+        addBox(floor, x-0.025, op.b0+0.01, oz0+0.06, x+0.025, op.b1-0.06, oz1-0.06, C.woodDoor, 2, true);
+        addBox(floor, x-0.06, op.b0+0.98, oz1-0.24, x+0.06, op.b0+1.04, oz1-0.11, C.steelLight, 7, false);
+      } else if (op.type === 'door-glass') {
+        addWindowX(floor, oz0, oz1, op.b0, op.b1, x, op.panes || 2, true);
+      }
+      curZ = Math.max(curZ, oz1);
+    }
+    if (curZ < z1 - 0.02) addBox(floor, x0, y0, curZ, x1, y1, z1, col, mat, true);
+  }
+
+  // 3. Proper U-Shaped Switchback Dog-Leg Staircase (ST-03 & ST-04, 2 flights + mid-landing + handrails!)
+  function addSwitchbackStair(floor, x0, x1, y0, rise, z0, z1) {
+    const w = x1 - x0;
+    const midX = x0 + w * 0.5;
+    const midY = y0 + rise * 0.5;
+    const landDepth = 1.15;
+    const runStart = z0 + landDepth;
+    const runLen = (z1 - z0) - landDepth - 0.35;
+    const stepsPerFlight = 10;
+    const sy = (rise * 0.5) / stepsPerFlight;
+    const sz = runLen / stepsPerFlight;
+
+    // Mid-landing slab at z0..z0+landDepth, height = midY
+    addBox(floor, x0 + 0.05, midY - 0.16, z0 + 0.05, x1 - 0.05, midY, z0 + landDepth, C.floorMarble, 0, true);
+
+    // Flight 1 (Left half: going UP from z1 toward z0 mid-landing)
+    for (let i = 0; i < stepsPerFlight; i++) {
+      const sz1 = z1 - 0.35 - i * sz;
+      const sz0 = sz1 - sz;
+      const topY = y0 + (i + 1) * sy;
+      addBox(floor, x0 + 0.08, topY - 0.24, sz0, midX - 0.06, topY, sz1, C.floorMarble, 0, false);
+    }
+    // Flight 2 (Right half: going UP from z0 mid-landing toward z1 upper floor)
+    for (let i = 0; i < stepsPerFlight; i++) {
+      const sz0 = runStart + i * sz;
+      const sz1 = sz0 + sz;
+      const topY = midY + (i + 1) * sy;
+      addBox(floor, midX + 0.06, topY - 0.24, sz0, x1 - 0.08, topY, sz1, C.floorMarble, 0, false);
+    }
+    // Central stairwell handrail posts & balustrade divider
+    for (let i = 0; i <= 5; i++) {
+      const t = i / 5;
+      const pz = runStart + t * runLen;
+      addBox(floor, midX - 0.03, y0 + rise * 0.5 * (1 - t), pz - 0.02, midX + 0.03, y0 + rise * 0.5 * (1 - t) + 0.92, pz + 0.02, C.steel, 7, false);
+      addBox(floor, midX - 0.03, midY + rise * 0.5 * t, pz - 0.02, midX + 0.03, midY + rise * 0.5 * t + 0.92, pz + 0.02, C.steel, 7, false);
+    }
+    // Mid-landing safety rail
+    addBox(floor, x0 + 0.1, midY + 0.88, z0 + 0.12, x1 - 0.1, midY + 0.94, z0 + 0.18, C.steel, 7, false);
+  }
+
+  // 4. Proper Elevator Core Module (Flush on Grid 10, Row D-E, with recessed stainless double doors & indicator!)
+  function addElevatorFloor(floor, y0, y1, hasLobbyDoor = true) {
+    const sx0 = gx(9) + 2.05; // inside edge of shaft facing lift lobby
+    const sx1 = gx(10) + 0.65; // projects slightly outside Grid 10 (exact match to A-16 & A-38!)
+    const sz0 = gz('E') + 0.15;
+    const sz1 = gz('E') + 2.65;
+    const th = 0.20;
+    // Back (East), North, South solid concrete shaft walls
+    addBox(floor, sx1 - th, y0, sz0, sx1, y1, sz1, C.shaftAccent, 0, true);
+    addBox(floor, sx0, y0, sz0, sx1, y1, sz0 + th, C.shaftAccent, 0, true);
+    addBox(floor, sx0, y0, sz1 - th, sx1, y1, sz1, C.shaftAccent, 0, true);
+    if (hasLobbyDoor) {
+      // West wall facing Lift Lobby with real recessed stainless-steel double elevator doors
+      const dz0 = sz0 + 0.65, dz1 = sz1 - 0.65, dh = 2.15;
+      addBox(floor, sx0, y0, sz0, sx0 + th, y1, dz0, C.wallWhite, 0, true);
+      addBox(floor, sx0, y0, dz1, sx0 + th, y1, sz1, C.wallWhite, 0, true);
+      addBox(floor, sx0, y0 + dh, dz0, sx0 + th, y1, dz1, C.wallWhite, 0, true);
+      // Dark metallic door portal frame
+      addBox(floor, sx0 - 0.03, y0, dz0, sx0 + 0.08, y0 + dh, dz0 + 0.08, C.frameDark, 7, false);
+      addBox(floor, sx0 - 0.03, y0, dz1 - 0.08, sx0 + 0.08, y0 + dh, dz1, C.frameDark, 7, false);
+      addBox(floor, sx0 - 0.03, y0 + dh - 0.08, dz0, sx0 + 0.08, y0 + dh, dz1, C.frameDark, 7, false);
+      // Brushed stainless double lift doors + center seam
+      const midZ = (dz0 + dz1) * 0.5;
+      addBox(floor, sx0 + 0.06, y0 + 0.01, dz0 + 0.08, sx0 + 0.12, y0 + dh - 0.08, midZ - 0.015, C.steelLight, 7, false);
+      addBox(floor, sx0 + 0.06, y0 + 0.01, midZ + 0.015, sx0 + 0.12, y0 + dh - 0.08, dz1 - 0.08, C.steelLight, 7, false);
+      // Illuminated floor indicator panel above lift doors + call button
+      addBox(floor, sx0 - 0.04, y0 + dh + 0.16, midZ - 0.22, sx0 + 0.02, y0 + dh + 0.34, midZ + 0.22, C.frameDark, 7, false);
+      addBox(floor, sx0 - 0.05, y0 + dh + 0.20, midZ - 0.12, sx0 - 0.03, y0 + dh + 0.30, midZ + 0.12, C.lampWarm, 4, false);
+    } else {
+      // Solid overrun machine room walls
+      addBox(floor, sx0, y0, sz0, sx0 + th, y1, sz1, C.shaftAccent, 0, true);
+      addBox(floor, sx0 - 0.06, y1 - 0.18, sz0 - 0.06, sx1 + 0.06, y1 + 0.04, sz1 + 0.06, C.wallWhite, 0, true);
+    }
+  }
+
+  // 5. Right Corner Tower Front Facade (Grid 8-10, Row C) — exact A-16/A-17 rhythm: Pier(AW8) + GlassBay(02) + Pier(AW8)
+  function addCornerTowerFront(floor, y0, y1) {
+    const zC = gz('C');
+    // Left pier with tall narrow AW8 window (Grid 8..8.35), Center full-height glass bay (Grid 8.35..9.65), Right pier with AW8 (Grid 9.65..10)
+    addPiercedWallZ(floor, gx(8), gx(10), y0, y1, zC, 0.24, C.wallWhite, 0, [
+      { a0: gx(8)+0.35, a1: gx(8)+1.05, b0: y0+0.75, b1: y1-0.45, type: 'window', panes: 1, transom: false },
+      { a0: gx(8)+1.45, a1: gx(10)-1.45, b0: y0+0.08, b1: y1-0.28, type: 'window', panes: 3, transom: true },
+      { a0: gx(10)-1.05, a1: gx(10)-0.35, b0: y0+0.75, b1: y1-0.45, type: 'window', panes: 1, transom: false }
+    ]);
+    // Concrete floor-band horizontal trim ledge across corner tower
+    addBox(floor, gx(8)-0.08, y0-0.22, zC-0.14, gx(10)+0.08, y0+0.04, zC+0.18, C.wallGray, 0, true);
+  }
+
+  // 6. Stepped Hip Roof
+  function addHipRoof(floor, x0, z0, x1, z1, yBase, yRidge, overhang, col, fasciaCol) {
+    if (x0 > x1) [x0, x1] = [x1, x0];
+    if (z0 > z1) [z0, z1] = [z1, z0];
+    const rx0 = x0 - overhang, rx1 = x1 + overhang;
+    const rz0 = z0 - overhang, rz1 = z1 + overhang;
+    const w = rx1 - rx0, d = rz1 - rz0;
+    addBox(floor, rx0 + 0.08, yBase - 0.30, rz0 + 0.08, rx1 - 0.08, yBase - 0.14, rz1 - 0.08, [0.82, 0.81, 0.78, 1], 0, false);
+    addBox(floor, rx0, yBase - 0.16, rz0, rx1, yBase + 0.05, rz1, fasciaCol, 0, true);
+    const target = buckets[floor].opaque, e = buckets[floor].edges;
+    const c00=[rx0,yBase,rz0], c10=[rx1,yBase,rz0], c11=[rx1,yBase,rz1], c01=[rx0,yBase,rz1];
+    const capCol = [col[0]*0.78, col[1]*0.78, col[2]*0.78, 1];
+    if (w >= d) {
+      const inset = d * 0.45;
+      const r0=[rx0+inset, yRidge, (rz0+rz1)*0.5], r1=[rx1-inset, yRidge, (rz0+rz1)*0.5];
+      pushQuad(target, c01, c11, r1, r0, col, 3); pushQuad(target, c10, c00, r0, r1, col, 3);
+      pushTri(target, c00, c01, r0, col, 3); pushTri(target, c11, c10, r1, col, 3);
+      addBox(floor, r0[0]-0.1, yRidge-0.04, r0[2]-0.14, r1[0]+0.1, yRidge+0.12, r1[2]+0.14, capCol, 3, false);
+      for (const [a,b] of [[c00,r0],[c01,r0],[c10,r1],[c11,r1],[r0,r1]]) e.push(a[0],a[1],a[2], b[0],b[1],b[2]);
+    } else {
+      const inset = w * 0.45;
+      const r0=[(rx0+rx1)*0.5, yRidge, rz0+inset], r1=[(rx0+rx1)*0.5, yRidge, rz1-inset];
+      pushQuad(target, c00, c01, r1, r0, col, 3); pushQuad(target, c11, c10, r0, r1, col, 3);
+      pushTri(target, c10, c00, r0, col, 3); pushTri(target, c01, c11, r1, col, 3);
+      addBox(floor, r0[0]-0.14, yRidge-0.04, r0[2]-0.1, r1[0]+0.14, yRidge+0.12, r1[2]+0.1, capCol, 3, false);
+      for (const [a,b] of [[c00,r0],[c10,r0],[c01,r1],[c11,r1],[r0,r1]]) e.push(a[0],a[1],a[2], b[0],b[1],b[2]);
+    }
+  }
+
+  function addCylinder(floor, cx, y0, cz, r, y1, segs, col, mat = 0) {
+    const target = buckets[floor].opaque;
+    for (let i = 0; i < segs; i++) {
+      const a0 = (i/segs)*Math.PI*2, a1 = ((i+1)/segs)*Math.PI*2;
+      const x0=cx+Math.cos(a0)*r, z0=cz+Math.sin(a0)*r, x1=cx+Math.cos(a1)*r, z1=cz+Math.sin(a1)*r;
+      pushQuad(target, [x0,y0,z0], [x1,y0,z1], [x1,y1,z1], [x0,y1,z0], col, mat);
+      pushTri(target, [cx,y1,cz], [x0,y1,z0], [x1,y1,z1], col, mat);
+    }
+  }
+  function addTree(floor, cx, cz, scale = 1.0) {
+    addBox(floor, cx-1.5*scale, 0.01, cz-1.5*scale, cx+1.5*scale, 0.03, cz+1.5*scale, [0.16,0.25,0.13,0.45], 0, false);
+    addCylinder(floor, cx, 0.0, cz, 0.18*scale, 1.8*scale, 8, [0.38,0.26,0.17,1], 2);
+    addBox(floor, cx-1.35*scale, 1.6*scale, cz-1.25*scale, cx+1.35*scale, 2.8*scale, cz+1.25*scale, [0.20,0.40,0.18,1], 5, false);
+    addBox(floor, cx-1.05*scale, 2.5*scale, cz-1.05*scale, cx+1.05*scale, 3.7*scale, cz+1.05*scale, [0.26,0.48,0.21,1], 5, false);
+    addBox(floor, cx-0.65*scale, 3.4*scale, cz-0.65*scale, cx+0.65*scale, 4.35*scale, cz+0.65*scale, [0.32,0.55,0.25,1], 5, false);
+  }
+  function addCar(floor, cx, y0, cz, bodyCol) {
+    addBox(floor, cx-1.05, y0+0.01, cz-2.3, cx+1.05, y0+0.03, cz+2.3, [0.15,0.16,0.18,0.50], 0, false);
+    addBox(floor, cx-0.92, y0+0.24, cz-2.18, cx+0.92, y0+0.55, cz+2.18, [0.22,0.24,0.27,1], 7, false);
+    addBox(floor, cx-0.90, y0+0.42, cz-2.15, cx+0.90, y0+0.92, cz+2.15, bodyCol, 7, true);
+    addBox(floor, cx-0.78, y0+0.92, cz-1.15, cx+0.78, y0+1.45, cz+0.88, [0.24,0.36,0.46,0.88], 1, false);
+    addBox(floor, cx-0.76, y0+1.44, cz-0.95, cx+0.76, y0+1.53, cz+0.68, bodyCol, 7, false);
+    addBox(floor, cx-0.82, y0+0.58, cz+2.13, cx-0.46, y0+0.76, cz+2.19, [1.0,0.96,0.82,1], 4, false);
+    addBox(floor, cx+0.46, y0+0.58, cz+2.13, cx+0.82, y0+0.76, cz+2.19, [1.0,0.96,0.82,1], 4, false);
+    addBox(floor, cx-0.82, y0+0.60, cz-2.19, cx-0.46, y0+0.76, cz-2.13, [0.85,0.18,0.16,1], 4, false);
+    addBox(floor, cx+0.46, y0+0.60, cz-2.19, cx+0.82, y0+0.76, cz-2.13, [0.85,0.18,0.16,1], 4, false);
+    for (const wx of [cx-0.88, cx+0.88])
+      for (const wz of [cz-1.38, cz+1.38]) {
+        addBox(floor, wx-0.14, y0, wz-0.34, wx+0.14, y0+0.58, wz+0.34, [0.14,0.15,0.17,1], 0, false);
+        addBox(floor, wx-0.16, y0+0.12, wz-0.20, wx+0.16, y0+0.46, wz+0.20, [0.76,0.79,0.82,1], 7, false);
+      }
+  }
+  function addBollardLamp(floor, x, y0, z) {
+    addBox(floor, x-0.08, y0, z-0.08, x+0.08, y0+0.65, z+0.08, [0.22,0.24,0.28,1], 7, false);
+    addBox(floor, x-0.09, y0+0.65, z-0.09, x+0.09, y0+0.86, z+0.09, C.lampWarm, 4, false);
+  }
+  function addHotelBed(floor, bx, y0, bz, facingZ = 1, isKing = false) {
+    const hw = isKing ? 1.05 : 0.88, hd = 1.02;
+    const headZ = facingZ > 0 ? bz - hd : bz + hd;
+    addBox(floor, bx-hw-0.45, y0, headZ-0.07, bx+hw+0.45, y0+1.18, headZ+0.07, C.woodTeak, 2, false);
+    addBox(floor, bx-hw, y0, bz-hd, bx+hw, y0+0.22, bz+hd, C.woodDark, 2, false);
+    addBox(floor, bx-hw+0.03, y0+0.22, bz-hd+0.03, bx+hw-0.03, y0+0.54, bz+hd-0.03, C.bedWhite, 0, true);
+    const f0 = facingZ > 0 ? bz+hd-0.65 : bz-hd+0.15, f1 = facingZ > 0 ? bz+hd-0.15 : bz-hd+0.65;
+    addBox(floor, bx-hw+0.01, y0+0.54, f0, bx+hw-0.01, y0+0.59, f1, C.bedAccent, 0, false);
+    const pilZ = facingZ > 0 ? bz-hd+0.30 : bz+hd-0.30;
+    addBox(floor, bx-hw+0.12, y0+0.54, pilZ-0.18, bx-0.06, y0+0.68, pilZ+0.18, [0.98,0.97,0.94,1], 0, false);
+    addBox(floor, bx+0.06, y0+0.54, pilZ-0.18, bx+hw-0.12, y0+0.68, pilZ+0.18, [0.98,0.97,0.94,1], 0, false);
+    for (const sx of [bx-hw-0.28, bx+hw+0.28]) {
+      addBox(floor, sx-0.18, y0, headZ-0.22*facingZ, sx+0.18, y0+0.46, headZ+0.22*facingZ, C.woodDark, 2, false);
+      addBox(floor, sx-0.07, y0+0.46, headZ+0.05*facingZ-0.07, sx+0.07, y0+0.66, headZ+0.05*facingZ+0.07, C.lampWarm, 4, false);
+    }
+  }
+  function addDiningSet(floor, tx, y0, tz) {
+    addBox(floor, tx-0.68, y0+0.72, tz-0.46, tx+0.68, y0+0.79, tz+0.46, C.woodDark, 2, false);
+    addBox(floor, tx-0.10, y0, tz-0.10, tx+0.10, y0+0.72, tz+0.10, C.frameDark, 7, false);
+    const chCol = [0.46, 0.34, 0.24, 1];
+    for (const dx of [-0.36, 0.36])
+      for (const dz of [-0.66, 0.66]) {
+        addBox(floor, tx+dx-0.18, y0+0.42, tz+dz-0.16, tx+dx+0.18, y0+0.47, tz+dz+0.16, chCol, 2, false);
+        addBox(floor, tx+dx-0.18, y0+0.47, tz+dz+(dz>0?0.12:-0.16), tx+dx+0.18, y0+0.84, tz+dz+(dz>0?0.16:-0.12), chCol, 2, false);
+        addBox(floor, tx+dx-0.15, y0, tz+dz-0.13, tx+dx+0.15, y0+0.42, tz+dz+0.13, C.frameDark, 0, false);
+      }
+  }
+
+  // ==================== BUILD THE ACCURATE 5-STORY HOTEL BUILDING ====================
+  function buildHotel() {
+    // ==================== FLOOR 0: SITE, PLINTH, PLANTER & PARKING ====================
     addBox(0, -26.5, -0.8, -23.0, 25.5, 0.0, 22.5, C.grass, 5, false);
-    // Perimeter concrete curb & apron
     addBox(0, -22.6, 0.0, -18.8, 22.2, 0.14, 18.4, C.concrete, 6, true);
-    // Rear drop-off road & Front driveway/parking apron
     addBox(0, gx(1)-1.8, 0.14, gz('G')-4.8, gx(10)+1.2, 0.18, gz('F'), C.road, 6, false);
     addBox(0, gx(3)-0.4, 0.14, gz('A')-0.5, gx(10)+1.6, 0.18, 20.5, C.road, 6, false);
-    // White parking stall lines under carport
     for (let px of [gx(6)+1.8, gx(7)+1.8, gx(8)+1.8, gx(9)+1.8]) {
       addBox(0, px-0.05, 0.18, gz('B')+0.5, px+0.05, 0.20, gz('A')-0.3, [0.95,0.95,0.92,1], 0, false);
     }
-    // Building stepped foundation plinth (+0.14 to +0.60)
+    // Building foundation plinth (+0.14 to +0.60)
     addBox(0, gx(1)-0.25, 0.14, gz('G')-0.25, gx(10)+0.25, 0.60, gz('C')+0.25, C.wallGray, 0, true);
     addBox(0, gx(1)-0.25, 0.14, gz('C'), gx(3)+0.25, 0.60, gz('A')+0.25, C.wallGray, 0, true);
     addBox(0, gx(4)-0.25, 0.14, gz('C'), gx(6)+0.25, 0.60, gz('A')+0.25, C.wallGray, 0, true);
-    // Front Planter Box + Manicured Tropical Shrubs (Grid 6-8, Row B-C)
+    // Front Planter Box + Tropical Shrubs
     addBox(0, gx(6)+0.25, 0.18, gz('C')+0.25, gx(8)-0.25, 0.62, gz('B')-0.35, C.wallWhite, 0, true);
     addBox(0, gx(6)+0.45, 0.58, gz('C')+0.45, gx(8)-0.45, 0.72, gz('B')-0.55, [0.24,0.44,0.20,1], 5, false);
     for (let px = gx(6)+0.95; px < gx(8)-0.6; px += 1.35) {
       addBox(0, px-0.42, 0.72, gz('C')+0.9, px+0.42, 1.38, gz('C')+1.9, [0.22,0.48,0.22,1], 5, false);
       addBox(0, px-0.28, 1.25, gz('C')+1.1, px+0.28, 1.62, gz('C')+1.7, [0.30,0.56,0.26,1], 5, false);
     }
-    // Bollard pathway lamps along front walkway
-    for (let lx of [gx(1)-0.8, gx(3)+0.4, gx(4)-0.4, gx(6)+0.1, gx(8)+0.1, gx(10)+0.8]) {
-      addBollardLamp(0, lx, 0.14, gz('A')+1.2);
-    }
-    // 3 Detailed Cars under front carport (matching A-16)
+    for (let lx of [gx(1)-0.8, gx(3)+0.4, gx(4)-0.4, gx(6)+0.1, gx(8)+0.1, gx(10)+0.8]) addBollardLamp(0, lx, 0.14, gz('A')+1.2);
     addCar(0, gx(7)+0.55, 0.18, (gz('A')+gz('B'))*0.5, [0.88, 0.90, 0.93, 1]);
     addCar(0, gx(8)+0.55, 0.18, (gz('A')+gz('B'))*0.5, [0.68, 0.72, 0.77, 1]);
     addCar(0, gx(9)+0.55, 0.18, (gz('A')+gz('B'))*0.5, [0.92, 0.93, 0.95, 1]);
-    // Perimeter trees
     addTree(0, -23.5, 14.5, 1.2); addTree(0, -23.8, 3.5, 1.05); addTree(0, -23.5, -10.5, 1.3);
     addTree(0, 23.2, 13.0, 1.15); addTree(0, 23.4, -12.0, 1.25);
     addTree(0, -15.5, -20.0, 1.1); addTree(0, 14.5, -20.0, 1.2);
@@ -908,11 +945,10 @@
     addBox(1, gx(3), y1-0.16, gz('F'), gx(10), y1, gz('C'), C.floorMarble, 0, true);
     addBox(1, gx(4), y1-0.16, gz('C'), gx(6), y1, gz('A'), C.floorMarble, 0, true);
 
-    // Grand Front Entrance Steps & Accessible Ramp (Ramp 1 per A-16 & A-33!)
+    // Entrance Steps & Accessible Ramp (Ramp 1 per A-16 & A-33)
     for (let s = 0; s < 3; s++) {
       addBox(1, gx(4)+0.8, 0.18+s*0.14, gz('A')+0.2+(2-s)*0.36, gx(6)-0.8, 0.32+s*0.14, gz('A')+0.56+(2-s)*0.36, C.floorMarble, 0, true);
     }
-    // Accessible ramp alongside entrance (Grid 5.8-6.4, Row A-B) with stainless handrails
     for (let r = 0; r < 6; r++) {
       const rz0 = gz('A') - r * 0.72, rz1 = rz0 - 0.72;
       addBox(1, gx(6)+0.05, 0.18, rz1, gx(6)+1.15, 0.24 + r*0.06, rz0, C.concrete, 0, false);
@@ -924,22 +960,18 @@
       addBox(1, gx(6)+1.09, 0.35, pz-0.025, gx(6)+1.13, 0.98, pz+0.025, C.steel, 7, false);
     }
 
-    // 1. Left Restaurant Pavilion (Grid 1-3, Row A-C)
-    addBox(1, gx(1), y1, gz('A')-0.22, gx(3), y1+0.62, gz('A'), C.wallWhite, 0, true);
-    addWindowWallZ(1, gx(1)+0.45, gx(2)-0.32, y1+0.62, y1t-0.38, gz('A')-0.09, 3);
-    addWindowWallZ(1, gx(2)+0.32, gx(3)-0.45, y1+0.62, y1t-0.38, gz('A')-0.09, 3);
-    // Structural pilasters on restaurant front
-    for (let px of [gx(1), gx(2), gx(3)]) addBox(1, px-0.22, y1, gz('A')-0.26, px+0.22, y1t, gz('A')+0.08, C.wallWhite, 0, true);
-    addBox(1, gx(1)-0.08, y1t-0.38, gz('A')-0.28, gx(3)+0.08, y1t, gz('A')+0.08, C.wallWhite, 0, true);
-    // Left wall (Grid 1)
-    addBox(1, gx(1), y1, gz('C'), gx(1)+0.22, y1+0.62, gz('A'), C.wallWhite, 0, true);
-    addWindowWallX(1, gz('B')+0.45, gz('A')-0.45, y1+0.62, y1t-0.38, gx(1)+0.1, 2);
-    addWindowWallX(1, gz('C')+0.45, gz('B')-0.45, y1+0.62, y1t-0.38, gx(1)+0.1, 2);
-    addBox(1, gx(1)-0.06, y1t-0.38, gz('C'), gx(1)+0.25, y1t, gz('A'), C.wallWhite, 0, true);
-    // Right wall of restaurant (Grid 3)
-    addBox(1, gx(3)-0.22, y1, gz('C'), gx(3), y1t, gz('B'), C.wallWhite, 0, true);
-    addWindowWallX(1, gz('B')+0.3, gz('A')-0.3, y1+0.08, y1t-0.38, gx(3)-0.1, 2);
-    // 6 Dining Sets + Warm Counter Bar + Pendant Lights
+    // 1. Left Restaurant Pavilion (Grid 1-3, Row A-C) — PIERCED WALLS with real windows & glass entry door!
+    addPiercedWallZ(1, gx(1), gx(3), y1, y1t, gz('A')-0.10, 0.22, C.wallWhite, 0, [
+      { a0: gx(1)+0.65, a1: gx(2)-0.45, b0: y1+0.55, b1: y1t-0.42, type: 'window', panes: 3 },
+      { a0: gx(2)+0.45, a1: gx(3)-0.65, b0: y1+0.55, b1: y1t-0.42, type: 'window', panes: 3 }
+    ]);
+    addPiercedWallX(1, gz('C'), gz('A'), y1, y1t, gx(1)+0.11, 0.22, C.wallWhite, 0, [
+      { a0: gz('C')+0.65, a1: gz('B')-0.55, b0: y1+0.55, b1: y1t-0.42, type: 'window', panes: 2 },
+      { a0: gz('B')+0.55, a1: gz('A')-0.65, b0: y1+0.55, b1: y1t-0.42, type: 'window', panes: 2 }
+    ]);
+    addPiercedWallX(1, gz('C'), gz('A'), y1, y1t, gx(3)-0.11, 0.22, C.wallWhite, 0, [
+      { a0: gz('B')+0.50, a1: gz('A')-0.50, b0: y1, b1: y1t-0.42, type: 'door-glass', panes: 3 }
+    ]);
     for (let tx of [gx(1)+2.0, gx(2)+1.6])
       for (let tz of [gz('A')-2.0, gz('A')-5.2, gz('B')-2.6]) {
         addDiningSet(1, tx, y1, tz);
@@ -949,87 +981,106 @@
     addBox(1, gx(3)-1.50, y1+1.06, gz('C')+0.65, gx(3)-0.35, y1+1.12, gz('B')-0.45, C.floorMarble, 0, false);
     addHipRoof(1, gx(1), gz('C'), gx(3), gz('A'), y1t, y1t+2.65, 0.85, C.roofBrown, C.roofFascia);
 
-    // 2. Kitchen, Food Prep & Restrooms (Grid 1-4, Row C-F)
-    addBox(1, gx(1), y1, gz('F'), gx(1)+0.24, y1t, gz('C'), C.wallWhite, 0, true);
-    addBox(1, gx(1), y1, gz('F'), gx(4), y1t, gz('F')+0.24, C.wallWhite, 0, true);
-    addWallWithDoorZ(1, gx(1)+0.24, gx(3)-0.22, y1, y1t, gz('C')-0.1, gx(2), 1.4, 2.2, C.wallGray);
-    addBox(1, gx(2), y1, gz('F'), gx(2)+0.18, y1t, gz('D'), C.wallGray, 0, false);
-    addBox(1, gx(3), y1, gz('F'), gx(3)+0.18, y1t, gz('C'), C.wallGray, 0, false);
-    // Stainless steel kitchen prep tables & range hood
+    // 2. Kitchen, Food Prep & Restrooms (Grid 1-4, Row C-F) — Pierced walls & wooden doors
+    addPiercedWallX(1, gz('F'), gz('C'), y1, y1t, gx(1)+0.11, 0.22, C.wallWhite, 0, [
+      { a0: gz('E')+0.8, a1: gz('D')-0.8, b0: y1+1.2, b1: y1t-0.6, type: 'window', panes: 2, transom: false }
+    ]);
+    addPiercedWallZ(1, gx(1), gx(4), y1, y1t, gz('F')+0.11, 0.22, C.wallWhite, 0, [
+      { a0: gx(1)+0.8, a1: gx(2)-0.6, b0: y1, b1: y1+2.2, type: 'door-wood' },
+      { a0: gx(2)+0.5, a1: gx(3)-0.5, b0: y1+1.5, b1: y1t-0.6, type: 'window', panes: 3, transom: false }
+    ]);
+    addPiercedWallZ(1, gx(1)+0.22, gx(3)-0.22, y1, y1t, gz('C'), 0.16, C.wallCream, 0, [
+      { a0: gx(2)-0.8, a1: gx(2)+0.8, b0: y1, b1: y1+2.25, type: 'door-wood', ajar: true, openDir: -1 }
+    ]);
+    addBox(1, gx(2), y1, gz('F')+0.22, gx(2)+0.16, y1t, gz('D'), C.wallGray, 0, false);
+    addBox(1, gx(3), y1, gz('F')+0.22, gx(3)+0.16, y1t, gz('C'), C.wallGray, 0, false);
     addBox(1, gx(1)+0.4, y1, gz('E')+0.3, gx(1)+1.2, y1+0.92, gz('D')-0.4, [0.76,0.79,0.82,1], 7, false);
     addBox(1, gx(1)+0.4, y1+2.15, gz('E')+0.4, gx(1)+1.3, y1+2.75, gz('D')-0.5, [0.70,0.73,0.77,1], 7, false);
     addBox(1, gx(1)+2.1, y1, gz('E')+0.8, gx(1)+3.6, y1+0.92, gz('D')-1.2, [0.76,0.79,0.82,1], 7, false);
 
     // 3. Grand Double-Height Lobby, Reception & Lounge (Grid 4-10, Row B-F)
-    addWindowWallZ(1, gx(4)+0.25, gx(6)-0.25, y1, y1t-0.25, gz('B'), 4);
-    addBox(1, gx(4), y1t-0.28, gz('B')-0.22, gx(6), y1t, gz('B')+0.22, C.wallWhite, 0, true);
-    // Warm ribbed teak wood accent wall beside entrance (Grid 3-4, Row B)
+    // Front Lobby Entrance Wall (Row B, Grid 4-6) with Automatic Glass Sliding Door (AD1)
+    addPiercedWallZ(1, gx(4), gx(6), y1, y1t, gz('B'), 0.24, C.wallWhite, 0, [
+      { a0: gx(4)+0.45, a1: gx(6)-0.45, b0: y1, b1: y1t-0.32, type: 'door-glass', panes: 4 }
+    ]);
+    // Side walls enclosing Entrance Porch (Grid 4 & Grid 6, Row B-C)
     addBox(1, gx(3)+0.08, y1, gz('B')-0.16, gx(4), y1t, gz('B')+0.16, C.woodTeak, 2, true);
-    addWindowWallZ(1, gx(6)+0.25, gx(8)-0.25, y1, y1t-0.25, gz('C'), 4);
+    addPiercedWallX(1, gz('C'), gz('B'), y1, y1t, gx(4), 0.20, C.wallWhite, 0, [
+      { a0: gz('C')+0.6, a1: gz('B')-0.6, b0: y1, b1: y1+2.3, type: 'open' }
+    ]);
+    // Lounge Front Glass Wall (Row C, Grid 6-8)
+    addPiercedWallZ(1, gx(6), gx(8), y1, y1t, gz('C'), 0.24, C.wallWhite, 0, [
+      { a0: gx(6)+0.35, a1: gx(8)-0.35, b0: y1+0.08, b1: y1t-0.30, type: 'window', panes: 4 }
+    ]);
     // Reception Feature Wall (ribbed teak + backlit gold emblem) & Reception Counter
     addBox(1, gx(4)+0.2, y1, gz('D')-0.16, gx(6)-0.2, y1t, gz('D')+0.16, C.woodTeak, 2, true);
     addBox(1, gx(5)-1.2, y1+2.25, gz('D')+0.16, gx(5)+1.2, y1+2.85, gz('D')+0.24, C.lampWarm, 4, false);
     addBox(1, gx(4)+1.1, y1, gz('D')+1.55, gx(6)-0.9, y1+1.06, gz('D')+2.40, C.woodDark, 2, true);
     addBox(1, gx(4)+1.02, y1+1.06, gz('D')+1.48, gx(6)-0.82, y1+1.14, gz('D')+2.48, C.floorMarble, 0, false);
-    // Lounge Sofa Set + Rug + Coffee Table (Grid 6-8, Row C-D)
+    // Lounge Sofa Set + Coffee Table
     addBox(1, gx(6)+0.8, y1+0.01, gz('C')-4.2, gx(8)-0.6, y1+0.04, gz('C')-0.8, [0.58,0.54,0.48,1], 0, false);
     addBox(1, gx(6)+1.1, y1, gz('C')-2.1, gx(7)+1.9, y1+0.42, gz('C')-1.15, C.sofa, 0, true);
     addBox(1, gx(6)+1.1, y1+0.42, gz('C')-1.45, gx(7)+1.9, y1+0.84, gz('C')-1.15, C.sofa, 0, false);
     addBox(1, gx(6)+1.5, y1, gz('C')-3.4, gx(7)+1.5, y1+0.42, gz('C')-2.55, C.woodDark, 2, true);
-    // Rear Classroom & Corridor wall (Grid 4-8, Row F)
-    addBox(1, gx(4), y1, gz('F'), gx(8), y1t, gz('F')+0.24, C.wallWhite, 0, true);
-    addWindowWallZ(1, gx(4)+0.5, gx(7)+3.5, y1+1.1, y1t-0.55, gz('F')+0.12, 6);
-    // Right Corner Wing (Grid 8-10, Row C-F): Lift Lobby + Stairwell ST03
-    addBox(1, gx(10)-0.24, y1, gz('F'), gx(10), y1t, gz('C'), C.wallWhite, 0, true);
-    addWindowWallZ(1, gx(8)+0.3, gx(10)-0.3, y1, y1t-0.25, gz('C'), 3);
-    addBox(1, gx(9)+1.3, y1, gz('E'), gx(10)+0.6, y1t, gz('D')-1.2, C.wallWhite, 0, true);
-    // Lift metallic doors
-    addBox(1, gx(9)+1.24, y1, gz('E')+0.6, gx(9)+1.32, y1+2.2, gz('E')+1.8, C.steel, 7, false);
-    addBox(1, gx(8), y1, gz('F'), gx(9)+1.0, y1t, gz('F')+0.24, C.wallWhite, 0, true);
-    addStairFlight(1, gx(8)+0.4, y1, gz('E')+0.3, 1.35, 3.5, 4.2, 14, -1);
 
-    // 4. Front Steel Space-Truss Canopy & Carport (Grid 2.5 - 9.8, Row A-B, matching A-16!)
+    // Rear Wall of Main Tower FL1 (Row F, Grid 4-10) — PIERCED with real doors & windows!
+    addPiercedWallZ(1, gx(4), gx(10), y1, y1t, gz('F')+0.12, 0.24, C.wallWhite, 0, [
+      { a0: gx(4)+0.6, a1: gx(5)+1.2, b0: y1+0.95, b1: y1t-0.55, type: 'window', panes: 3 },
+      { a0: gx(6)+0.5, a1: gx(7)-0.5, b0: y1, b1: y1+2.25, type: 'door-glass', panes: 2 },
+      { a0: gx(7)+0.4, a1: gx(8)-0.4, b0: y1+0.95, b1: y1t-0.55, type: 'window', panes: 2 }
+    ]);
+    // Right Corner Tower Front FL1 (Grid 8-10, Row C) & East Wall (Grid 10, Row C-F)
+    addCornerTowerFront(1, y1, y1t);
+    addPiercedWallX(1, gz('F'), gz('C'), y1, y1t, gx(10)-0.12, 0.24, C.wallWhite, 0, [
+      { a0: gz('D')+0.8, a1: gz('C')-0.8, b0: y1+0.9, b1: y1t-0.55, type: 'window', panes: 2 }
+    ]);
+    // Elevator Shaft FL1 + Both U-Shaped Staircases (ST-03 Right & ST-04 Left)!
+    addElevatorFloor(1, y1, y1t, true);
+    addSwitchbackStair(1, gx(8)+0.15, gx(9)+0.65, y1, 3.50, gz('F')+0.25, gz('E')-0.1);
+    addSwitchbackStair(1, gx(3)+0.25, gx(4)-0.15, y1, 3.50, gz('F')+0.25, gz('E')-0.1);
+
+    // 4. Front Steel Space-Truss Canopy & Carport
     const yc = 3.55;
-    // Top & bottom chords of front fascia truss
     addBox(1, gx(3)-1.2, yc+0.48, gz('A')+0.38, gx(10)+0.4, yc+0.60, gz('A')+0.54, C.frameDark, 7, true);
     addBox(1, gx(3)-1.2, yc,      gz('A')+0.38, gx(10)+0.4, yc+0.12, gz('A')+0.54, C.frameDark, 7, true);
-    // Truss vertical posts & web struts along front fascia
     for (let tx = gx(3)-1.0; tx <= gx(10)+0.3; tx += 1.45) {
       addBox(1, tx-0.04, yc+0.10, gz('A')+0.41, tx+0.04, yc+0.50, gz('A')+0.51, C.frameDark, 7, false);
     }
-    // Perimeter side beams & translucent skylight roof
     addBox(1, gx(3)-1.2, yc+0.42, gz('B')+0.1, gx(10)+0.4, yc+0.56, gz('B')+0.26, C.frameDark, 7, true);
     addBox(1, gx(3)-1.0, yc+0.54, gz('B')+0.2, gx(10)+0.2, yc+0.60, gz('A')+0.42, C.canopyGlass, 1, false);
-    // Steel columns with concrete pedestals along Row A
     for (let cx of [gx(3)-1.0, gx(4), gx(6), gx(8), gx(10)+0.2]) {
       addBox(1, cx-0.24, 0.16, gz('A')+0.08, cx+0.24, 0.65, gz('A')+0.52, C.wallGray, 0, true);
       addBox(1, cx-0.13, 0.65, gz('A')+0.18, cx+0.13, yc+0.50, gz('A')+0.44, C.frameDark, 7, true);
     }
-    // Canopy roof purlins & under-canopy warm downlights
-    for (let rx = gx(3); rx <= gx(10); rx += 1.8) {
-      addBox(1, rx-0.04, yc+0.42, gz('B')+0.2, rx+0.04, yc+0.54, gz('A')+0.42, C.frameDark, 7, false);
-    }
+    for (let rx = gx(3); rx <= gx(10); rx += 1.8) addBox(1, rx-0.04, yc+0.42, gz('B')+0.2, rx+0.04, yc+0.54, gz('A')+0.42, C.frameDark, 7, false);
     for (let lx of [gx(4)+1.5, gx(5)+1.5, gx(7)+0.5, gx(8)+0.5, gx(9)+0.5]) {
       addBox(1, lx-0.18, yc+0.36, (gz('A')+gz('B'))*0.5-0.18, lx+0.18, yc+0.42, (gz('A')+gz('B'))*0.5+0.18, C.lampWarm, 4, false);
     }
 
     // 5. Rear Pump/Water Tank Shed (Grid 4-6, behind Row G)
-    addBox(1, gx(4), 0.16, gz('G')-4.2, gx(6), 3.1, gz('G')-0.2, C.wallGray, 0, true);
+    addPiercedWallZ(1, gx(4), gx(6), 0.16, 3.1, gz('G')-4.2, 0.20, C.wallGray, 0, [
+      { a0: gx(4)+0.4, a1: gx(4)+1.3, b0: 0.16, b1: 2.2, type: 'door-wood' }
+    ]);
+    addBox(1, gx(4), 0.16, gz('G')-4.2, gx(4)+0.20, 3.1, gz('G')-0.2, C.wallGray, 0, true);
+    addBox(1, gx(6)-0.20, 0.16, gz('G')-4.2, gx(6), 3.1, gz('G')-0.2, C.wallGray, 0, true);
     addBox(1, gx(4)-0.4, 3.05, gz('G')-4.6, gx(6)+0.4, 3.28, gz('G')+0.2, C.frameDark, 7, true);
-    for (let tx of [gx(4)+1.5, gx(5)+0.1, gx(5)+2.5]) {
+    for (let tx of [gx(4)+1.5, gx(5)+0.1, gx(5)+2.5])
       for (let tz of [gz('G')-1.4, gz('G')-3.0]) addCylinder(1, tx, 0.2, tz, 0.60, 2.55, 10, C.tank, 7);
-    }
 
     // ==================== FLOOR 2 (+4.10 to +7.60) ====================
     const y2 = 4.10, y2t = 7.60;
-    // Left Seminar Hall Wing (Grid 1-4, Row C-G)
+    // Left Seminar Hall Wing (Grid 1-4, Row C-G) — Pierced walls & real seminar doors!
     addBox(2, gx(1), y2-0.20, gz('G'), gx(4), y2, gz('C'), C.floorWood, 2, true);
-    addBox(2, gx(1), y2, gz('G'), gx(1)+0.24, y2t, gz('C'), C.wallWhite, 0, true);
+    addPiercedWallX(2, gz('G'), gz('C'), y2, y2t, gx(1)+0.12, 0.24, C.wallWhite, 0, [
+      { a0: gz('E')+0.6, a1: gz('D')-0.6, b0: y2+0.85, b1: y2t-0.48, type: 'window', panes: 2 },
+      { a0: gz('D')+0.6, a1: gz('C')-0.6, b0: y2+0.85, b1: y2t-0.48, type: 'window', panes: 2 }
+    ]);
     addBox(2, gx(1), y2, gz('G'), gx(3), y2t, gz('G')+0.24, C.wallWhite, 0, true);
     addBox(2, gx(1), y2, gz('C')-0.24, gx(3), y2t, gz('C'), C.wallWhite, 0, true);
-    addBox(2, gx(3)-0.22, y2, gz('G'), gx(3), y2t, gz('C'), C.wallWhite, 0, true);
-    addWindowWallX(2, gz('D')+0.5, gz('C')-0.5, y2+0.85, y2t-0.45, gx(1)+0.1, 2);
-    addWindowWallX(2, gz('E')+0.5, gz('D')-0.5, y2+0.85, y2t-0.45, gx(1)+0.1, 2);
+    addPiercedWallX(2, gz('G'), gz('C'), y2, y2t, gx(3)-0.11, 0.22, C.wallWhite, 0, [
+      { a0: gz('E')-0.8, a1: gz('E')+0.8, b0: y2, b1: y2+2.25, type: 'door-wood', ajar: true, openDir: 1 },
+      { a0: gz('D')-0.8, a1: gz('D')+0.8, b0: y2, b1: y2+2.25, type: 'door-wood' }
+    ]);
     // Stage, Podium & Seminar Seating Rows
     addBox(2, gx(1)+0.35, y2, gz('G')+0.3, gx(3)-0.35, y2+0.68, gz('F')-0.5, C.woodTeak, 2, true);
     addBox(2, gx(2)-0.35, y2+0.68, gz('F')-1.3, gx(2)+0.35, y2+1.82, gz('F')-0.8, C.woodDark, 2, false);
@@ -1038,145 +1089,204 @@
       addBox(2, gx(1)+1.2, y2+0.70, rz-0.32, gx(2)-0.6, y2+0.77, rz+0.32, C.woodDark, 2, false);
       addBox(2, gx(2)+0.6, y2+0.70, rz-0.32, gx(3)-1.2, y2+0.77, rz+0.32, C.woodDark, 2, false);
     }
-    // Side Balcony Corridor Railings (Grid 3-4)
     addBox(2, gx(3)+0.1, y2+0.96, gz('C')-0.1, gx(4)-0.1, y2+1.04, gz('C')+0.05, C.steel, 7, false);
     addHipRoof(2, gx(1), gz('G'), gx(3)+0.25, gz('C'), y2t, y2t+2.90, 0.90, C.roofBrown, C.roofFascia);
 
-    // Central Double-Height Lobby Curtain Wall & Layered Hip Roofs
-    addWindowWallZ(2, gx(4)+0.32, gx(6)-0.32, y2, y2t-0.30, gz('B'), 4);
-    addWindowWallZ(2, gx(6)+0.32, gx(8)-0.32, y2, y2t-0.30, gz('C'), 4);
-    for (let px of [gx(4), gx(6), gx(8)]) addBox(2, px-0.22, y2, gz('C')-0.22, px+0.22, y2t, gz('C')+0.22, C.wallWhite, 0, true);
-    addBox(2, gx(4)-0.1, y2t-0.32, gz('B')-0.24, gx(6)+0.1, y2t, gz('B')+0.24, C.wallWhite, 0, true);
-    addBox(2, gx(6)-0.1, y2t-0.32, gz('C')-0.24, gx(8)+0.1, y2t, gz('C')+0.24, C.wallWhite, 0, true);
+    // Central Double-Height Lobby Upper Curtain Wall & Layered Hip Roofs (Grid 4-8, Row B-D)
+    addPiercedWallZ(2, gx(4), gx(6), y2, y2t, gz('B'), 0.24, C.wallWhite, 0, [
+      { a0: gx(4)+0.45, a1: gx(6)-0.45, b0: y2+0.08, b1: y2t-0.32, type: 'window', panes: 4 }
+    ]);
+    addPiercedWallZ(2, gx(6), gx(8), y2, y2t, gz('C'), 0.24, C.wallWhite, 0, [
+      { a0: gx(6)+0.35, a1: gx(8)-0.35, b0: y2+0.08, b1: y2t-0.32, type: 'window', panes: 4 }
+    ]);
+    addBox(2, gx(4)-0.12, y2, gz('C'), gx(4)+0.12, y2t, gz('B'), C.wallWhite, 0, true);
+    addBox(2, gx(6)-0.12, y2, gz('C'), gx(6)+0.12, y2t, gz('B'), C.wallWhite, 0, true);
     addHipRoof(2, gx(4), gz('D'), gx(6), gz('B'), y2t, y2t+2.30, 0.80, C.roofBrown, C.roofFascia);
     addHipRoof(2, gx(6), gz('D'), gx(8), gz('C'), y2t, y2t+2.15, 0.75, C.roofBrown, C.roofFascia);
 
-    // Main Tower Floor 2: Classrooms 2/1-2/5 + Teacher Room
+    // Main Tower Floor 2: Classrooms 2/1-2/5 + Teacher Room — PIERCED Rear & Corridor Walls!
     addBox(2, gx(4), y2-0.20, gz('G'), gx(10), y2, gz('D'), C.floorTile, 0, true);
     addBox(2, gx(8), y2-0.20, gz('D'), gx(10), y2, gz('C'), C.floorTile, 0, true);
-    addBox(2, gx(4), y2, gz('G'), gx(10), y2t, gz('G')+0.24, C.wallWhite, 0, true);
-    addWindowWallZ(2, gx(4)+0.4, gx(10)-0.4, y2+1.0, y2t-0.5, gz('G')+0.1, 10);
-    addBox(2, gx(4), y2, gz('G'), gx(4)+0.24, y2t, gz('D'), C.wallWhite, 0, true);
-    addBox(2, gx(10)-0.24, y2, gz('G'), gx(10), y2t, gz('C'), C.wallWhite, 0, true);
+    addPiercedWallZ(2, gx(4), gx(10), y2, y2t, gz('G')+0.12, 0.24, C.wallWhite, 0, [
+      { a0: gx(4)+0.6, a1: gx(5)+1.4, b0: y2+0.95, b1: y2t-0.55, type: 'window', panes: 3 },
+      { a0: gx(6)+0.6, a1: gx(7)+1.4, b0: y2+0.95, b1: y2t-0.55, type: 'window', panes: 3 },
+      { a0: gx(8)+0.6, a1: gx(9)+1.4, b0: y2+0.95, b1: y2t-0.55, type: 'window', panes: 3 }
+    ]);
+    addPiercedWallX(2, gz('G'), gz('D'), y2, y2t, gx(4)+0.12, 0.24, C.wallWhite, 0, [
+      { a0: gz('F')+0.2, a1: gz('E')-0.2, b0: y2, b1: y2+2.25, type: 'door-wood', ajar: true }
+    ]);
+    addPiercedWallX(2, gz('G'), gz('C'), y2, y2t, gx(10)-0.12, 0.24, C.wallWhite, 0, [
+      { a0: gz('D')+0.8, a1: gz('C')-0.8, b0: y2+0.95, b1: y2t-0.55, type: 'window', panes: 2 }
+    ]);
     for (let px of [gx(6), gx(8)]) addBox(2, px-0.08, y2, gz('G')+0.24, px+0.08, y2t-0.1, gz('F'), C.wallGray, 0, false);
     addBox(2, gx(6)-0.08, y2, gz('E'), gx(6)+0.08, y2t-0.1, gz('D'), C.wallGray, 0, false);
-    addWallWithDoorZ(2, gx(4)+0.24, gx(10)-0.24, y2, y2t-0.1, gz('F'), gx(5), 1.2, 2.2, C.wallCream);
-    addWallWithDoorZ(2, gx(4)+0.24, gx(8), y2, y2t-0.1, gz('E'), gx(7), 1.2, 2.2, C.wallCream);
-    addWindowWallZ(2, gx(8)+0.3, gx(10)-0.3, y2+0.15, y2t-0.25, gz('C'), 3);
-    addBox(2, gx(9)+1.3, y2, gz('E'), gx(10)+0.6, y2t, gz('D')-1.2, C.wallWhite, 0, true);
-    addStairFlight(2, gx(8)+0.4, y2, gz('E')+0.3, 1.35, 3.5, 4.2, 14, -1);
+    addPiercedWallZ(2, gx(4)+0.24, gx(10)-0.24, y2, y2t-0.1, gz('F'), 0.16, C.wallCream, 0, [
+      { a0: gx(4)+1.2, a1: gx(4)+2.2, b0: y2, b1: y2+2.15, type: 'door-wood' },
+      { a0: gx(6)+1.2, a1: gx(6)+2.2, b0: y2, b1: y2+2.15, type: 'door-wood' },
+      { a0: gx(8)+1.2, a1: gx(8)+2.2, b0: y2, b1: y2+2.15, type: 'door-wood' }
+    ]);
+    addPiercedWallZ(2, gx(4)+0.24, gx(8), y2, y2t-0.1, gz('E'), 0.16, C.wallCream, 0, [
+      { a0: gx(5)+0.5, a1: gx(5)+1.5, b0: y2, b1: y2+2.15, type: 'door-wood' },
+      { a0: gx(7)+0.5, a1: gx(7)+1.5, b0: y2, b1: y2+2.15, type: 'door-wood' }
+    ]);
+    addCornerTowerFront(2, y2, y2t);
+    addElevatorFloor(2, y2, y2t, true);
+    addSwitchbackStair(2, gx(8)+0.15, gx(9)+0.65, y2, 3.50, gz('F')+0.25, gz('E')-0.1);
+    addSwitchbackStair(2, gx(3)+0.25, gx(4)-0.15, y2, 3.50, gz('F')+0.25, gz('E')-0.1);
 
     // ==================== FLOOR 3 (+7.60 to +11.10) — CLASSROOMS 3/1 - 3/6 ====================
     const y3 = 7.60, y3t = 11.10;
-    addBox(3, gx(4)-0.12, y3-0.22, gz('G')-0.1, gx(10)+0.12, y3, gz('D')+0.12, C.floorTile, 0, true);
+    addBox(3, gx(4)-0.12, y3-0.22, gz('G')-0.10, gx(10)+0.12, y3, gz('D')+0.12, C.floorTile, 0, true);
     addBox(3, gx(8)-0.12, y3-0.22, gz('D'), gx(10)+0.12, y3, gz('C')+0.12, C.floorTile, 0, true);
-    addBox(3, gx(4), y3, gz('G'), gx(10), y3t, gz('G')+0.24, C.wallWhite, 0, true);
-    addWindowWallZ(3, gx(4)+0.4, gx(10)-0.4, y3+1.0, y3t-0.5, gz('G')+0.1, 10);
-    addBox(3, gx(4), y3, gz('G'), gx(4)+0.24, y3t, gz('D'), C.wallWhite, 0, true);
-    addBox(3, gx(10)-0.24, y3, gz('G'), gx(10), y3t, gz('C'), C.wallWhite, 0, true);
-    addBox(3, gx(4), y3, gz('D')-0.24, gx(8), y3t, gz('D'), C.wallWhite, 0, true);
-    addWindowWallZ(3, gx(4)+0.6, gx(8)-0.6, y3+1.0, y3t-0.5, gz('D')-0.1, 6);
-    // Signature vertical ribbed teak facade accents + dark shadow reveal
-    addBox(3, gx(4)+0.95, y3, gz('D')-0.04, gx(5)+1.55, y3t, gz('D')+0.22, C.woodTeak, 2, true);
-    addBox(3, gx(6)+0.95, y3, gz('D')-0.04, gx(7)+1.55, y3t, gz('D')+0.22, C.woodTeak, 2, true);
+    // Pierced Rear Wall (Row G)
+    addPiercedWallZ(3, gx(4), gx(10), y3, y3t, gz('G')+0.12, 0.24, C.wallWhite, 0, [
+      { a0: gx(4)+0.6, a1: gx(5)+1.4, b0: y3+0.95, b1: y3t-0.55, type: 'window', panes: 3 },
+      { a0: gx(6)+0.6, a1: gx(7)+1.4, b0: y3+0.95, b1: y3t-0.55, type: 'window', panes: 3 },
+      { a0: gx(8)+0.6, a1: gx(9)+1.4, b0: y3+0.95, b1: y3t-0.55, type: 'window', panes: 3 }
+    ]);
+    // Pierced Front Wall of Main Tower FL3 (Row D, Grid 4-8) — REAL recessed windows AW5!
+    addPiercedWallZ(3, gx(4), gx(8), y3, y3t, gz('D')-0.12, 0.24, C.wallWhite, 0, [
+      { a0: gx(4)+0.6, a1: gx(5)-0.4, b0: y3+0.95, b1: y3t-0.55, type: 'window', panes: 2 },
+      { a0: gx(5)+0.4, a1: gx(6)-0.4, b0: y3+0.95, b1: y3t-0.55, type: 'window', panes: 2 },
+      { a0: gx(6)+0.4, a1: gx(7)-0.4, b0: y3+0.95, b1: y3t-0.55, type: 'window', panes: 2 },
+      { a0: gx(7)+0.4, a1: gx(8)-0.6, b0: y3+0.95, b1: y3t-0.55, type: 'window', panes: 2 }
+    ]);
+    addPiercedWallX(3, gz('G'), gz('D'), y3, y3t, gx(4)+0.12, 0.24, C.wallWhite, 0, [
+      { a0: gz('F')+0.2, a1: gz('E')-0.2, b0: y3, b1: y3+2.25, type: 'door-wood' }
+    ]);
+    addPiercedWallX(3, gz('G'), gz('C'), y3, y3t, gx(10)-0.12, 0.24, C.wallWhite, 0, [
+      { a0: gz('D')+0.8, a1: gz('C')-0.8, b0: y3+0.95, b1: y3t-0.55, type: 'window', panes: 2 }
+    ]);
     for (let px of [gx(6), gx(8)]) addBox(3, px-0.08, y3, gz('G')+0.24, px+0.08, y3t-0.1, gz('F'), C.wallGray, 0, false);
     addBox(3, gx(6)-0.08, y3, gz('E'), gx(6)+0.08, y3t-0.1, gz('D'), C.wallGray, 0, false);
-    addWallWithDoorZ(3, gx(4)+0.24, gx(10)-0.24, y3, y3t-0.1, gz('F'), gx(5), 1.2, 2.2, C.wallCream);
-    addWallWithDoorZ(3, gx(4)+0.24, gx(8), y3, y3t-0.1, gz('E'), gx(7), 1.2, 2.2, C.wallCream);
-    // Classroom desks inside 3/1 - 3/5
-    for (let cx of [gx(5), gx(7), gx(9)]) {
-      for (let r = 0; r < 2; r++) {
+    addPiercedWallZ(3, gx(4)+0.24, gx(10)-0.24, y3, y3t-0.1, gz('F'), 0.16, C.wallCream, 0, [
+      { a0: gx(4)+1.2, a1: gx(4)+2.2, b0: y3, b1: y3+2.15, type: 'door-wood' },
+      { a0: gx(6)+1.2, a1: gx(6)+2.2, b0: y3, b1: y3+2.15, type: 'door-wood' },
+      { a0: gx(8)+1.2, a1: gx(8)+2.2, b0: y3, b1: y3+2.15, type: 'door-wood' }
+    ]);
+    addPiercedWallZ(3, gx(4)+0.24, gx(8), y3, y3t-0.1, gz('E'), 0.16, C.wallCream, 0, [
+      { a0: gx(5)+0.5, a1: gx(5)+1.5, b0: y3, b1: y3+2.15, type: 'door-wood' },
+      { a0: gx(7)+0.5, a1: gx(7)+1.5, b0: y3, b1: y3+2.15, type: 'door-wood' }
+    ]);
+    for (let cx of [gx(5), gx(7), gx(9)])
+      for (let r = 0; r < 2; r++)
         addBox(3, cx-1.8, y3+0.70, gz('G')+1.6+r*1.5, cx+1.6, y3+0.76, gz('G')+2.2+r*1.5, C.woodDark, 2, false);
-      }
-    }
-    addWindowWallZ(3, gx(8)+0.3, gx(10)-0.3, y3+0.15, y3t-0.25, gz('C'), 3);
-    addBox(3, gx(9)+1.3, y3, gz('E'), gx(10)+0.6, y3t, gz('D')-1.2, C.wallWhite, 0, true);
-    addBox(3, gx(3), y3+0.4, gz('F'), gx(4), y3+0.55, gz('D'), C.canopyGlass, 1, false);
-    addStairFlight(3, gx(8)+0.4, y3, gz('E')+0.3, 1.35, 3.5, 4.2, 14, -1);
+    addCornerTowerFront(3, y3, y3t);
+    addElevatorFloor(3, y3, y3t, true);
+    addSwitchbackStair(3, gx(8)+0.15, gx(9)+0.65, y3, 3.50, gz('F')+0.25, gz('E')-0.1);
+    addSwitchbackStair(3, gx(3)+0.25, gx(4)-0.15, y3, 3.50, gz('F')+0.25, gz('E')-0.1);
+    // Translucent skylight over left stairwell ST-04 (Grid 3-4)
+    addBox(3, gx(3)-0.1, y3+0.5, gz('F')-0.1, gx(4)+0.05, y3+0.64, gz('D')+0.1, C.canopyGlass, 1, false);
 
     // ==================== FLOOR 4 (+11.10 to +14.60) — 11 HOTEL GUEST ROOMS ====================
     const y4 = 11.10, y4t = 14.60;
     addBox(4, gx(4)-0.14, y4-0.22, gz('G')-0.12, gx(10)+0.14, y4, gz('D')+0.14, C.floorWood, 2, true);
     addBox(4, gx(8)-0.14, y4-0.22, gz('D'), gx(10)+0.14, y4, gz('C')+0.14, C.floorWood, 2, true);
-    // Marble central corridor floor + warm recessed ceiling lights
     addBox(4, gx(4)+0.2, y4-0.10, gz('F'), gx(9)+1.1, y4+0.02, gz('E'), C.floorMarble, 0, false);
     for (let lx = gx(4)+2.0; lx <= gx(9); lx += 3.5) {
       addBox(4, lx-0.25, y4t-0.18, (gz('E')+gz('F'))*0.5-0.25, lx+0.25, y4t-0.12, (gz('E')+gz('F'))*0.5+0.25, C.lampWarm, 4, false);
     }
-    // Outer side walls
-    addBox(4, gx(4), y4, gz('G'), gx(4)+0.24, y4t, gz('D'), C.wallWhite, 0, true);
-    addBox(4, gx(10)-0.24, y4, gz('G'), gx(10), y4t, gz('C'), C.wallWhite, 0, true);
+    addPiercedWallX(4, gz('G'), gz('D'), y4, y4t, gx(4)+0.12, 0.24, C.wallWhite, 0, [
+      { a0: gz('F')+0.2, a1: gz('E')-0.2, b0: y4, b1: y4+2.25, type: 'door-wood' }
+    ]);
+    addPiercedWallX(4, gz('G'), gz('C'), y4, y4t, gx(10)-0.12, 0.24, C.wallWhite, 0, [
+      { a0: gz('D')+0.8, a1: gz('C')-0.8, b0: y4+0.95, b1: y4t-0.55, type: 'window', panes: 2 }
+    ]);
 
-    // 6 Rear Guest Rooms (4/1 - 4/6, Grid 4-10, Row F-G) with real doorways, beds, TV desks, AC units & balconies
+    // 6 Rear Guest Rooms (4/1 - 4/6) — real corridor doors, sliding glass balcony doors (AD9), beds & AC units
     for (let i = 0; i < 6; i++) {
       const rx0 = gx(4+i), rx1 = gx(5+i);
-      addWallWithDoorZ(4, rx0, rx1, y4, y4t-0.1, gz('F'), rx0+1.1, 0.95, 2.15, C.wallCream);
+      addPiercedWallZ(4, rx0, rx1, y4, y4t-0.1, gz('F'), 0.16, C.wallCream, 0, [
+        { a0: rx0+0.6, a1: rx0+1.55, b0: y4, b1: y4+2.15, type: 'door-wood', ajar: (i === 0), openDir: -1 }
+      ]);
       if (i > 0) addBox(4, rx0-0.08, y4, gz('G')+1.2, rx0+0.08, y4t-0.1, gz('F'), C.wallGray, 0, false);
-      // Recessed rear glass sliding balcony door
-      addWindowWallZ(4, rx0+0.28, rx1-0.28, y4+0.08, y4t-0.35, gz('G')+1.2, 2);
-      // Balcony vertical steel balusters + top rail + AC condenser (CDU)
+      addPiercedWallZ(4, rx0, rx1, y4, y4t, gz('G')+1.2, 0.18, C.wallWhite, 0, [
+        { a0: rx0+0.35, a1: rx1-0.35, b0: y4, b1: y4t-0.38, type: 'door-glass', panes: 2 }
+      ]);
       addBox(4, rx0+0.12, y4+0.98, gz('G')-0.04, rx1-0.12, y4+1.06, gz('G')+0.08, C.frameDark, 7, false);
       for (let b = rx0+0.3; b < rx1-0.2; b += 0.42) addBox(4, b-0.02, y4, gz('G'), b+0.02, y4+0.98, gz('G')+0.05, C.frameDark, 7, false);
       addBox(4, rx0+0.18, y4+0.12, gz('G')+0.22, rx0+0.82, y4+0.78, gz('G')+0.62, [0.85,0.86,0.88,1], 7, false);
-      // Furnished Hotel Bed + TV Console
-      addHotelBed(4, (rx0+rx1)*0.5 + 0.1, y4, gz('F')-2.1, -1, false);
+      addHotelBed(4, (rx0+rx1)*0.5+0.1, y4, gz('F')-2.1, -1, false);
       addBox(4, rx0+0.3, y4, gz('G')+1.4, rx1-0.3, y4+0.68, gz('G')+1.85, C.woodDark, 2, false);
     }
 
-    // 4 Front Guest Rooms (4/7 - 4/10, Grid 4-8, Row D-E) with signature balconies & teak facade panels
+    // 4 Front Guest Rooms (4/7 - 4/10) — real corridor doors, recessed balconies, AND signature Teak Facade Panels with REAL window cutouts (A-16/A-17)!
     for (let i = 0; i < 4; i++) {
       const rx0 = gx(4+i), rx1 = gx(5+i);
-      addWallWithDoorZ(4, rx0, rx1, y4, y4t-0.1, gz('E'), rx0+1.1, 0.95, 2.15, C.wallCream);
+      addPiercedWallZ(4, rx0, rx1, y4, y4t-0.1, gz('E'), 0.16, C.wallCream, 0, [
+        { a0: rx0+0.6, a1: rx0+1.55, b0: y4, b1: y4+2.15, type: 'door-wood', ajar: (i === 0), openDir: 1 }
+      ]);
       if (i > 0) addBox(4, rx0-0.08, y4, gz('E'), rx0+0.08, y4t-0.1, gz('D')-1.15, C.wallGray, 0, false);
-      addWindowWallZ(4, rx0+0.28, rx1-0.28, y4+0.08, y4t-0.35, gz('D')-1.15, 2);
-      // Balcony vertical balustrade railing + AC condenser
+      addPiercedWallZ(4, rx0, rx1, y4, y4t, gz('D')-1.15, 0.18, C.wallWhite, 0, [
+        { a0: rx0+0.35, a1: rx1-0.35, b0: y4, b1: y4t-0.38, type: 'door-glass', panes: 2 }
+      ]);
       addBox(4, rx0+0.12, y4+0.98, gz('D')-0.08, rx1-0.12, y4+1.06, gz('D')+0.04, C.frameDark, 7, false);
       for (let b = rx0+0.28; b < rx1-0.2; b += 0.36) addBox(4, b-0.02, y4, gz('D')-0.04, b+0.02, y4+0.98, gz('D')+0.02, C.frameDark, 7, false);
       addBox(4, rx0+0.18, y4+0.12, gz('D')-0.72, rx0+0.82, y4+0.78, gz('D')-0.32, [0.85,0.86,0.88,1], 7, false);
-      addHotelBed(4, (rx0+rx1)*0.5 + 0.1, y4, gz('E')+2.0, 1, false);
+      addHotelBed(4, (rx0+rx1)*0.5+0.1, y4, gz('E')+2.0, 1, false);
       addBox(4, rx0+0.3, y4, gz('D')-1.75, rx1-0.3, y4+0.68, gz('D')-1.30, C.woodDark, 2, false);
     }
-    // Signature Tall Ribbed Teak Panels with Recessed Window Cutouts (matching A-16!)
-    addBox(4, gx(4)+0.95, y4, gz('D')-0.04, gx(5)+1.55, y4t, gz('D')+0.24, C.woodTeak, 2, true);
-    addBox(4, gx(6)+0.95, y4, gz('D')-0.04, gx(7)+1.55, y4t, gz('D')+0.24, C.woodTeak, 2, true);
-    // Dark horizontal spandrel trim
-    addBox(4, gx(4)-0.08, y4-0.22, gz('D')-0.05, gx(8)+0.08, y4+0.04, gz('D')+0.12, C.wallWhite, 0, true);
+    // Signature Tall Framed Teak Facade Panels on Grid 4.35-5.65 & Grid 6.35-7.65 with REAL recessed AW3 window cutouts!
+    addPiercedWallZ(4, gx(4)+1.3, gx(5)+1.3, y4, y4t, gz('D')+0.10, 0.22, C.woodTeak, 2, [
+      { a0: gx(4)+1.85, a1: gx(4)+2.85, b0: y4+1.35, b1: y4t-0.75, type: 'window', panes: 2, transom: false },
+      { a0: gx(5)+0.15, a1: gx(5)+0.95, b0: y4+1.35, b1: y4t-0.75, type: 'window', panes: 1, transom: false }
+    ]);
+    addPiercedWallZ(4, gx(6)+1.3, gx(7)+1.3, y4, y4t, gz('D')+0.10, 0.22, C.woodTeak, 2, [
+      { a0: gx(6)+1.85, a1: gx(6)+2.85, b0: y4+1.35, b1: y4t-0.75, type: 'window', panes: 2, transom: false },
+      { a0: gx(7)+0.15, a1: gx(7)+0.95, b0: y4+1.35, b1: y4t-0.75, type: 'window', panes: 1, transom: false }
+    ]);
 
-    // VIP Suite 4/11 (Grid 8-10, Row C-D) — King Bed, Lounge Sofa, Panoramic Corner Glass
-    addWindowWallZ(4, gx(8)+0.28, gx(10)-0.28, y4+0.12, y4t-0.25, gz('C'), 3);
+    // VIP Suite 4/11 (Grid 8-10, Row C-D) — Entrance door from Lift Lobby + King Bed + Lounge Sofa + Corner Tower Front
+    addPiercedWallZ(4, gx(8), gx(9)+1.8, y4, y4t-0.1, gz('D'), 0.16, C.wallCream, 0, [
+      { a0: gx(8)+0.5, a1: gx(8)+1.5, b0: y4, b1: y4+2.15, type: 'door-wood', ajar: true, openDir: 1 }
+    ]);
+    addCornerTowerFront(4, y4, y4t);
     addHotelBed(4, gx(8)+2.4, y4, gz('C')-2.6, 1, true);
     addBox(4, gx(9)+1.3, y4, gz('C')-2.6, gx(9)+3.2, y4+0.44, gz('C')-1.6, C.sofa, 0, true);
     addBox(4, gx(9)+1.5, y4, gz('C')-3.4, gx(9)+2.9, y4+0.40, gz('C')-2.8, C.woodDark, 2, false);
-    addBox(4, gx(9)+1.3, y4, gz('E'), gx(10)+0.6, y4t, gz('D')-1.2, C.wallWhite, 0, true);
-    addStairFlight(4, gx(8)+0.4, y4, gz('E')+0.3, 1.35, 3.5, 4.2, 14, -1);
+    addElevatorFloor(4, y4, y4t, true);
+    addSwitchbackStair(4, gx(8)+0.15, gx(9)+0.65, y4, 3.50, gz('F')+0.25, gz('E')-0.1);
+    addSwitchbackStair(4, gx(3)+0.25, gx(4)-0.15, y4, 3.50, gz('F')+0.25, gz('E')-0.1);
 
-    // ==================== FLOOR 5 (+14.60 to +17.79) — ROOFTOP TERRACE & SEMINAR ====================
+    // ==================== FLOOR 5 (+14.60 to +17.79) — ROOFTOP TERRACE, SEMINAR & LAUNDRY ====================
     const y5 = 14.60, y5t = 17.79;
     addBox(5, gx(4)-0.14, y5-0.22, gz('G')-0.12, gx(10)+0.14, y5, gz('D')+0.14, C.floorTile, 0, true);
     addBox(5, gx(8)-0.14, y5-0.22, gz('D'), gx(10)+0.14, y5, gz('C')+0.14, C.floorTile, 0, true);
-    // Rooftop parapet walls with coping cap
+    // Open Rooftop Terrace Parapet Walls
     addBox(5, gx(4), y5, gz('G'), gx(10), y5+1.15, gz('G')+0.26, C.wallWhite, 0, true);
     addBox(5, gx(4), y5, gz('G'), gx(4)+0.26, y5+1.15, gz('E'), C.wallWhite, 0, true);
     addBox(5, gx(10)-0.26, y5, gz('G'), gx(10), y5+1.15, gz('E'), C.wallWhite, 0, true);
-    // Rooftop Seminar Room (Grid 5-8, Row D-E)
-    addBox(5, gx(4), y5, gz('D')-0.24, gx(8), y5t, gz('D'), C.wallWhite, 0, true);
+    // Rooftop Seminar Room (Grid 5-8, Row D-E) with real sliding glass doors opening onto Rooftop Terrace!
+    addPiercedWallZ(5, gx(4), gx(8), y5, y5t, gz('D')-0.12, 0.24, C.wallWhite, 0, [
+      { a0: gx(4)+1.85, a1: gx(4)+2.85, b0: y5+1.1, b1: y5t-0.65, type: 'window', panes: 2, transom: false },
+      { a0: gx(6)+1.85, a1: gx(6)+2.85, b0: y5+1.1, b1: y5t-0.65, type: 'window', panes: 2, transom: false }
+    ]);
+    // Matching upper teak panels with white architectural framing cap
+    addPiercedWallZ(5, gx(4)+1.3, gx(5)+1.3, y5, y5t-0.22, gz('D')+0.10, 0.22, C.woodTeak, 2, [
+      { a0: gx(4)+1.85, a1: gx(4)+2.85, b0: y5+1.1, b1: y5t-0.65, type: 'window', panes: 2, transom: false }
+    ]);
+    addPiercedWallZ(5, gx(6)+1.3, gx(7)+1.3, y5, y5t-0.22, gz('D')+0.10, 0.22, C.woodTeak, 2, [
+      { a0: gx(6)+1.85, a1: gx(6)+2.85, b0: y5+1.1, b1: y5t-0.65, type: 'window', panes: 2, transom: false }
+    ]);
     addBox(5, gx(4), y5, gz('E'), gx(4)+0.24, y5t, gz('D'), C.wallWhite, 0, true);
-    addBox(5, gx(5), y5, gz('E')-0.2, gx(8), y5t, gz('E'), C.wallWhite, 0, true);
-    addWindowWallZ(5, gx(5)+0.4, gx(8)-0.4, y5+0.15, y5t-0.38, gz('E')-0.1, 4);
-    addBox(5, gx(4)+0.95, y5, gz('D')-0.04, gx(5)+1.55, y5t-0.25, gz('D')+0.24, C.woodTeak, 2, true);
-    addBox(5, gx(6)+0.95, y5, gz('D')-0.04, gx(7)+1.55, y5t-0.25, gz('D')+0.24, C.woodTeak, 2, true);
-    // Rooftop Stainless Water Tanks (Grid 4-5)
+    addPiercedWallZ(5, gx(5), gx(8), y5, y5t, gz('E'), 0.22, C.wallWhite, 0, [
+      { a0: gx(5)+0.5, a1: gx(6)+1.2, b0: y5, b1: y5t-0.45, type: 'door-glass', panes: 3 },
+      { a0: gx(6)+1.8, a1: gx(8)-0.5, b0: y5, b1: y5t-0.45, type: 'door-glass', panes: 3 }
+    ]);
+    // Rooftop Water Storage Tanks (Grid 4-5)
     addCylinder(5, gx(4)+1.3, y5, gz('D')-1.6, 0.72, y5+1.95, 12, C.tank, 7);
     addCylinder(5, gx(4)+1.3, y5, gz('D')-3.4, 0.72, y5+1.95, 12, C.tank, 7);
-    // Laundry Room with Washer/Dryer units (Grid 8-10, Row C-E)
-    addBox(5, gx(10)-0.24, y5, gz('E'), gx(10), y5t, gz('C'), C.wallWhite, 0, true);
-    addWindowWallZ(5, gx(8)+0.28, gx(10)-0.28, y5+0.15, y5t-0.25, gz('C'), 3);
+    // Laundry & Restrooms (Grid 8-10, Row C-E)
+    addCornerTowerFront(5, y5, y5t);
+    addPiercedWallX(5, gz('E'), gz('C'), y5, y5t, gx(10)-0.12, 0.24, C.wallWhite, 0, [
+      { a0: gz('D')+0.8, a1: gz('C')-0.8, b0: y5+0.95, b1: y5t-0.55, type: 'window', panes: 2 }
+    ]);
     for (let wz of [gz('C')-1.2, gz('C')-2.2, gz('C')-3.2]) {
       addBox(5, gx(10)-1.05, y5, wz-0.35, gx(10)-0.32, y5+0.95, wz+0.35, [0.92,0.93,0.95,1], 7, false);
     }
-    // Tall Elevator Overrun Tower & Architectural Corner Fin Wall (Signature right landmark of A-16)
-    addBox(5, gx(9)+1.3, y5, gz('E'), gx(10)+0.65, 19.15, gz('D')-1.2, C.wallWhite, 0, true);
-    addBox(5, gx(10)-0.10, 0.60, gz('D')-0.4, gx(10)+0.48, 18.7, gz('C')+0.16, C.wallWhite, 0, true);
+    // Elevator Floor 5 + Overrun Tower cleanly rising to +19.20m (exact match to A-16 & A-38!)
+    addElevatorFloor(5, y5, y5t, true);
+    addElevatorFloor(5, y5t, 19.20, false);
 
     // ==================== FLOOR 6: MAIN TOP HIPPED ROOFS (+17.79 to +19.388) ====================
     addHipRoof(6, gx(4), gz('E')-0.5, gx(9)+1.2, gz('D'), 17.79, 19.388, 1.0, C.roofBrown, C.roofFascia);
@@ -1224,6 +1334,7 @@
     { id: 'lbl-rm4a',   floor: 4, title: 'ห้องพัก 4/1–4/6', pos: [(gx(5)+gx(8))*0.5, 13.7, (gz('F')+gz('G'))*0.5], tp: 'floor4' },
     { id: 'lbl-rm4b',   floor: 4, title: 'ห้องพัก 4/7–4/10', pos: [(gx(5)+gx(7))*0.5, 13.7, (gz('D')+gz('E'))*0.5], tp: 'floor4' },
     { id: 'lbl-vip4',   floor: 4, title: 'ห้อง VIP 4/11', pos: [(gx(8)+gx(10))*0.5, 13.7, (gz('C')+gz('D'))*0.5], tp: 'vip' },
+    { id: 'lbl-lift',   floor: 4, title: 'ปล่องลิฟต์ / บันได ST-03', pos: [gx(9)+1.5, 13.5, gz('E')+1.2], tp: 'floor4' },
     { id: 'lbl-roof',   floor: 5, title: 'ลานดาดฟ้า (Rooftop)', pos: [(gx(5)+gx(8))*0.5, 16.5, (gz('E')+gz('G'))*0.5], tp: 'rooftop' },
     { id: 'lbl-sem5',   floor: 5, title: 'ห้องสัมมนาชั้น 5', pos: [(gx(5)+gx(8))*0.5, 17.0, (gz('D')+gz('E'))*0.5], tp: 'rooftop' },
     { id: 'lbl-laun',   floor: 5, title: 'ห้องซักรีด', pos: [(gx(8)+gx(10))*0.5, 17.0, (gz('C')+gz('D'))*0.5], tp: 'rooftop' }
@@ -1234,19 +1345,19 @@
     restaurant: { label: 'เดินชม • ชั้น 1 ห้องรับประทานอาหาร', pos: [gx(2)-0.6, 0.60+1.65, gz('A')-1.4], yaw: Math.PI+0.22, pitch: -0.05 },
     seminar:    { label: 'เดินชม • ชั้น 2 ห้องประชุมสัมมนา', pos: [gx(2), 4.10+1.65, gz('C')-1.8], yaw: Math.PI, pitch: -0.04 },
     floor3:     { label: 'เดินชม • ชั้น 3 โถงทางเดินห้องเรียน', pos: [gx(4)+1.4, 7.60+1.65, (gz('E')+gz('F'))*0.5], yaw: Math.PI*0.5, pitch: -0.03 },
-    floor4:     { label: 'เดินชม • ชั้น 4 โถงห้องพักโรงแรม', pos: [gx(4)+1.4, 11.10+1.65, (gz('E')+gz('F'))*0.5], yaw: Math.PI*0.5, pitch: -0.03 },
+    floor4:     { label: 'เดินชม • ชั้น 4 โถงห้องพัก / โถงลิฟต์', pos: [gx(8)+1.0, 11.10+1.65, gz('E')+1.4], yaw: Math.PI*0.5, pitch: -0.03 },
     vip:        { label: 'เดินชม • ชั้น 4 ห้อง VIP 4/11', pos: [gx(8)+1.0, 11.10+1.65, gz('D')-0.6], yaw: 0.35, pitch: -0.08 },
     rooftop:    { label: 'เดินชม • ชั้น 5 ลานดาดฟ้า (Rooftop)', pos: [gx(5)+1.5, 14.60+1.65, gz('F')-2.0], yaw: 0.45, pitch: -0.06 }
   };
 
   const ZONES = [
-    { id: 'overview', name: 'ภาพรวมทั้งอาคาร (Perspective A-16)', floor: 6, level: '+0.60 – +19.39 ม.', desc: 'อาคาร 5 ชั้น สไตล์ไทยร่วมสมัย พร้อมหลังคาปั้นหยา ฟาซาดไม้ และกันสาดโครงถัก', cam: { yaw: 0.62, pitch: 0.34, dist: 60, target: [5.5, 7.5, 0] }, tp: 'lobby' },
-    { id: 'lobby', name: 'ชั้น 1 • โถงต้อนรับและล็อบบี้ (Double-Height)', floor: 1, level: '+0.60 ม. (ฝ้า +6.40 ม.)', desc: 'เคาน์เตอร์ประชาสัมพันธ์ โซฟาพักผ่อน ทางลาดคนพิการ และกันสาดโครงเหล็กถัก', cam: { yaw: 0.32, pitch: 0.48, dist: 34, target: [2, 2.5, 5] }, box: [gx(4), 0.6, gz('D'), gx(8), 4.1, gz('A')], tp: 'lobby' },
+    { id: 'overview', name: 'ภาพรวมทั้งอาคาร (Perspective A-16)', floor: 6, level: '+0.60 – +19.39 ม.', desc: 'อาคาร 5 ชั้น หลังคาปั้นหยา ฟาซาดไม้ระแนง ปล่องลิฟต์กริด 10 และกันสาดโครงถัก', cam: { yaw: 0.62, pitch: 0.34, dist: 60, target: [5.5, 7.5, 0] }, tp: 'lobby' },
+    { id: 'lobby', name: 'ชั้น 1 • โถงต้อนรับและล็อบบี้ (Double-Height)', floor: 1, level: '+0.60 ม. (ฝ้า +6.40 ม.)', desc: 'ประตูบานเลื่อนอัตโนมัติ AD1 เคาน์เตอร์ประชาสัมพันธ์ โซฟาพักผ่อน และทางลาดคนพิการ', cam: { yaw: 0.32, pitch: 0.48, dist: 34, target: [2, 2.5, 5] }, box: [gx(4), 0.6, gz('D'), gx(8), 4.1, gz('A')], tp: 'lobby' },
     { id: 'restaurant', name: 'ชั้น 1 • ห้องรับประทานอาหารและครัวปฏิบัติการ', floor: 1, level: '+0.60 ม.', desc: 'ศาลาห้องอาหารพร้อมโต๊ะเก้าอี้ 6 ชุด เคาน์เตอร์บาร์ และครัวฝึกปฏิบัติการ', cam: { yaw: -0.58, pitch: 0.50, dist: 30, target: [-13, 2.5, 5] }, box: [gx(1), 0.6, gz('F'), gx(3), 4.1, gz('A')], tp: 'restaurant' },
     { id: 'seminar', name: 'ชั้น 2 • ห้องประชุมสัมมนาใหญ่และเวที', floor: 2, level: '+4.10 ม.', desc: 'ห้องประชุมสัมมนาพร้อมเวที โพเดียม แถวโต๊ะสัมมนา และระเบียงทางเดิน', cam: { yaw: -0.70, pitch: 0.52, dist: 32, target: [-12, 5.5, -5] }, box: [gx(1), 4.1, gz('G'), gx(4), 7.6, gz('C')], tp: 'seminar' },
-    { id: 'classrooms', name: 'ชั้น 2–3 • ห้องเรียนปฏิบัติการ (2/1–2/5, 3/1–3/6)', floor: 3, level: '+7.60 ม.', desc: 'ห้องเรียน 6 ห้องพร้อมโต๊ะเรียนและโถงบันไดเชื่อมทุกชั้น', cam: { yaw: 0.45, pitch: 0.56, dist: 34, target: [6, 9.0, -7] }, box: [gx(4), 7.6, gz('G'), gx(10), 11.1, gz('C')], tp: 'floor3' },
-    { id: 'guestrooms', name: 'ชั้น 4 • โซนห้องพักโรงแรม 11 ห้อง + ห้อง VIP', floor: 4, level: '+11.10 ม.', desc: 'ห้องพัก 4/1–4/10 และห้อง VIP 4/11 ครบชุดเตียง หัวเตียง โคมไฟ ระเบียง และ CDU แอร์', cam: { yaw: 0.52, pitch: 0.56, dist: 34, target: [6, 12.5, -7] }, box: [gx(4), 11.1, gz('G'), gx(10), 14.6, gz('C')], tp: 'floor4' },
-    { id: 'rooftop', name: 'ชั้น 5 • ลานดาดฟ้า ห้องสัมมนา และห้องซักรีด', floor: 5, level: '+14.60 ม.', desc: 'ระเบียงดาดฟ้าเปิดโล่ง ห้องสัมมนา ห้องซักรีด และถังเก็บน้ำสแตนเลส', cam: { yaw: 0.72, pitch: 0.54, dist: 34, target: [6, 15.8, -7] }, box: [gx(4), 14.6, gz('G'), gx(10), 17.8, gz('C')], tp: 'rooftop' }
+    { id: 'classrooms', name: 'ชั้น 2–3 • ห้องเรียนปฏิบัติการ (2/1–2/5, 3/1–3/6)', floor: 3, level: '+7.60 ม.', desc: 'ห้องเรียน 6 ห้องพร้อมประตูไม้ บานหน้าต่างเจาะช่องจริง และบันไดพับผ้า ST-03 / ST-04', cam: { yaw: 0.45, pitch: 0.56, dist: 34, target: [6, 9.0, -7] }, box: [gx(4), 7.6, gz('G'), gx(10), 11.1, gz('C')], tp: 'floor3' },
+    { id: 'guestrooms', name: 'ชั้น 4 • โซนห้องพักโรงแรม 11 ห้อง + ห้อง VIP', floor: 4, level: '+11.10 ม.', desc: 'ห้องพัก 4/1–4/10 และห้อง VIP 4/11 ครบชุดเตียง โคมไฟ ประตูไม้ โถงลิฟต์ และระเบียง', cam: { yaw: 0.52, pitch: 0.56, dist: 34, target: [6, 12.5, -7] }, box: [gx(4), 11.1, gz('G'), gx(10), 14.6, gz('C')], tp: 'floor4' },
+    { id: 'rooftop', name: 'ชั้น 5 • ลานดาดฟ้า ห้องสัมมนา และห้องซักรีด', floor: 5, level: '+14.60 ม.', desc: 'ระเบียงดาดฟ้าเปิดโล่ง ห้องสัมมนา ห้องซักรีด ปล่องเครื่องลิฟต์ และถังเก็บน้ำ', cam: { yaw: 0.72, pitch: 0.54, dist: 34, target: [6, 15.8, -7] }, box: [gx(4), 14.6, gz('G'), gx(10), 17.8, gz('C')], tp: 'rooftop' }
   ];
 
   // ==================== STATE ====================
@@ -1543,9 +1654,7 @@
     const isArch = state.style === 'arch';
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    // 0. Draw Atmospheric Sky Gradient
-    gl.disable(gl.DEPTH_TEST);
-    gl.disable(gl.BLEND);
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     gl.useProgram(skyProg);
     gl.uniform3fv(locSky.uTopCol, isArch ? [0.92,0.94,0.97] : theme.top);
     gl.uniform3fv(locSky.uHorCol, isArch ? [0.96,0.97,0.99] : theme.hor);
@@ -1563,7 +1672,6 @@
     const sRad = state.sunAngle * Math.PI / 180;
     const sunDir = [Math.cos(sRad) * 0.72, 0.68, Math.sin(sRad) * 0.72];
 
-    // 1. Opaque Pass
     gl.useProgram(meshProg);
     gl.uniform3fv(locMesh.uSunDir, sunDir);
     gl.uniform3fv(locMesh.uSunColor, theme.sun);
@@ -1589,7 +1697,6 @@
       drawMeshGroup(gpuBuckets[f].opaque);
     }
 
-    // 2. Transparent Glass & Contact Shadow Pass
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     gl.uniform1f(locMesh.uXrayAlpha, isXray ? 0.35 : 1.0);
     for (let f = 0; f <= state.maxFloor; f++) {
@@ -1601,7 +1708,6 @@
     }
     gl.depthMask(true);
 
-    // 3. Architectural Edge Lines
     if (state.showEdges || isArch || isXray) {
       gl.useProgram(lineProg);
       gl.disableVertexAttribArray(locMesh.aNorm);
@@ -1622,7 +1728,6 @@
       }
     }
 
-    // 4. Active Zone Highlight
     if (state.highlightBox && state.mode === 'orbit') {
       const [x0, y0, z0, x1, y1, z1] = state.highlightBox;
       const yOff = state.maxFloor > 0 ? Math.min(state.maxFloor, Math.round((y0 - 0.6)/3.5) + 1) * state.explode * 3.8 : 0;
@@ -1637,7 +1742,6 @@
       gl.drawArrays(gl.LINES, 0, 24);
     }
 
-    // 5. Update 3D Room Labels
     if (state.showLabels) {
       const cw = canvas.clientWidth, ch = canvas.clientHeight;
       for (const { item, el } of labelEls) {
