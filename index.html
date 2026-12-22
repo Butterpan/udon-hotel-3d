@@ -904,6 +904,73 @@
       addBox(floor, sx-0.07, y0+0.46, headZ+0.05*facingZ-0.07, sx+0.07, y0+0.66, headZ+0.05*facingZ+0.07, C.lampWarm, 4, false);
     }
   }
+
+  // Guest Room Bathroom WC1 (exact A-30/A-41/A-42: 2.085 x 1.533m, floor +11.08m, D5 0.77x2.035m, LVA + WC + SW + glass screen)
+  function addGuestBathroom(floor, bx0, bx1, zExt, zIn, yFloor, yTop, showerOnRight, skipExtWall = false) {
+    const yB = yFloor - 0.02; // +11.08m tiled bathroom floor
+    const z0 = Math.min(zExt, zIn), z1 = Math.max(zExt, zIn);
+    const dirIn = zIn > zExt ? 1 : -1;
+    // Tiled bathroom floor slab (F3)
+    addBox(floor, bx0+0.02, yB-0.08, z0+0.02, bx1-0.02, yB, z1-0.02, [0.76,0.80,0.83,1], 0, false);
+    // Side walls enclosing bathroom (left & right)
+    addBox(floor, bx0-0.06, yB, z0, bx0+0.06, yTop-0.10, z1, C.wallWhite, 0, true);
+    addBox(floor, bx1-0.06, yB, z0, bx1+0.06, yTop-0.10, z1, C.wallWhite, 0, true);
+    // Exterior wall with AW3 (1.10x0.70m, sill +1.80m) ventilation window unless covered by teak facade panel
+    const bMidX = (bx0 + bx1) * 0.5;
+    if (!skipExtWall) {
+      addPiercedWallZ(floor, bx0, bx1, yB, yTop, zExt, 0.16, C.wallWhite, 0, [
+        { a0: bMidX-0.55, a1: bMidX+0.55, b0: yFloor+1.80, b1: yFloor+2.50, type: 'window', panes: 1, transom: false }
+      ]);
+    }
+    // Inner wall facing bedroom with exact D5 door (0.77 x 2.035m) on vanity/outer side
+    const doorX0 = showerOnRight ? bx0 + 0.16 : bx1 - 0.16 - 0.77;
+    addPiercedWallZ(floor, bx0, bx1, yB, yTop-0.10, zIn, 0.12, C.wallCream, 0, [
+      { a0: doorX0, a1: doorX0 + 0.77, b0: yFloor, b1: yFloor + 2.035, type: 'door-wood', ajar: false }
+    ]);
+    // Fixtures ordered from outer/balcony side toward shared plumbing wall: LVA (vanity) -> WC (toilet) -> SW (shower + glass screen)
+    const zBack = zExt + dirIn * 0.12;
+    const xLva = showerOnRight ? bx0 + 0.40 : bx1 - 0.40;
+    const xWc  = bMidX;
+    const xShw = showerOnRight ? bx1 - 0.40 : bx0 + 0.40;
+    const xScr = showerOnRight ? bx1 - 0.78 : bx0 + 0.78;
+    // 1. Vanity & Washbasin (LVA) + Mirror (MR)
+    addBox(floor, xLva-0.28, yB+0.68, Math.min(zBack, zBack+dirIn*0.44), xLva+0.28, yB+0.82, Math.max(zBack, zBack+dirIn*0.44), [0.95,0.95,0.94,1], 0, true);
+    addBox(floor, xLva-0.24, yB+1.05, Math.min(zBack, zBack+dirIn*0.04), xLva+0.24, yB+1.78, Math.max(zBack, zBack+dirIn*0.04), [0.68,0.78,0.86,1], 7, false);
+    // 2. Toilet (WC: cistern tank + ceramic bowl)
+    addBox(floor, xWc-0.20, yB+0.36, Math.min(zBack, zBack+dirIn*0.18), xWc+0.20, yB+0.78, Math.max(zBack, zBack+dirIn*0.18), [0.97,0.97,0.96,1], 0, false);
+    addBox(floor, xWc-0.18, yB, Math.min(zBack+dirIn*0.14, zBack+dirIn*0.58), xWc+0.18, yB+0.42, Math.max(zBack+dirIn*0.14, zBack+dirIn*0.58), [0.97,0.97,0.96,1], 0, true);
+    // 3. Shower Zone (SW): tempered glass partition (0.70m deep x 2.00m high) + chrome shower riser
+    const zScr1 = zExt + dirIn * 0.82;
+    addBox(floor, xScr-0.015, yB, Math.min(zExt+dirIn*0.10, zScr1), xScr+0.015, yB+2.00, Math.max(zExt+dirIn*0.10, zScr1), [0.62,0.78,0.88,0.45], 1, false);
+    addBox(floor, xShw-0.03, yB+0.90, Math.min(zBack, zBack+dirIn*0.06), xShw+0.03, yB+2.05, Math.max(zBack, zBack+dirIn*0.06), C.steelLight, 7, false);
+  }
+
+  // VIP Suite Bathroom WC2 (exact A-30/A-41: 1.70 x 2.36m in NE corner of VIP 4/11, floor +11.08m, D5 0.77x2.035m)
+  function addVipBathroom(floor, xWest, xEast, zNorth, zSouth, yFloor, yTop) {
+    const yB = yFloor - 0.02;
+    // Tiled bathroom floor slab (F3)
+    addBox(floor, xWest+0.02, yB-0.08, zNorth+0.02, xEast-0.02, yB, zSouth-0.02, [0.76,0.80,0.83,1], 0, false);
+    // West & North enclosure walls
+    addBox(floor, xWest-0.06, yB, zNorth, xWest+0.06, yTop-0.10, zSouth, C.wallWhite, 0, true);
+    addBox(floor, xWest, yB, zNorth-0.06, xEast, yTop-0.10, zNorth+0.06, C.wallWhite, 0, true);
+    // South wall with D5 door (0.77 x 2.035m)
+    addPiercedWallZ(floor, xWest, xEast, yB, yTop-0.10, zSouth, 0.12, C.wallCream, 0, [
+      { a0: xWest+0.18, a1: xWest+0.95, b0: yFloor, b1: yFloor+2.035, type: 'door-wood', ajar: false }
+    ]);
+    // Fixtures along East wall (xEast - 0.16): Vanity (South) -> WC (Mid) -> Shower + Glass Screen (North)
+    const xWall = xEast - 0.16;
+    // Vanity + Mirror
+    addBox(floor, xWall-0.48, yB+0.68, zSouth-0.88, xWall, yB+0.82, zSouth-0.16, [0.95,0.95,0.94,1], 0, true);
+    addBox(floor, xWall-0.04, yB+1.05, zSouth-0.82, xWall, yB+1.78, zSouth-0.22, [0.68,0.78,0.86,1], 7, false);
+    // WC (Middle)
+    const zWc = (zNorth + zSouth) * 0.5 + 0.05;
+    addBox(floor, xWall-0.18, yB+0.36, zWc-0.20, xWall, yB+0.78, zWc+0.20, [0.97,0.97,0.96,1], 0, false);
+    addBox(floor, xWall-0.58, yB, zWc-0.18, xWall-0.14, yB+0.42, zWc+0.18, [0.97,0.97,0.96,1], 0, true);
+    // Shower Zone (North corner, 0.82m deep) + Glass Shower Screen + Chrome Shower Column
+    const zScr = zNorth + 0.82;
+    addBox(floor, xWall-0.85, yB, zScr-0.015, xWall, yB+2.00, zScr+0.015, [0.62,0.78,0.88,0.45], 1, false);
+    addBox(floor, xWall-0.06, yB+0.90, zNorth+0.38, xWall, yB+2.05, zNorth+0.44, C.steelLight, 7, false);
+  }
   function addDiningSet(floor, tx, y0, tz) {
     addBox(floor, tx-0.68, y0+0.72, tz-0.46, tx+0.68, y0+0.79, tz+0.46, C.woodDark, 2, false);
     addBox(floor, tx-0.10, y0, tz-0.10, tx+0.10, y0+0.72, tz+0.10, C.frameDark, 7, false);
@@ -1207,11 +1274,11 @@
 
     // ==================== FLOOR 4 (+11.10 to +14.60) — 11 HOTEL GUEST ROOMS ====================
     const y4 = 11.10, y4t = 14.60, y4bal = 11.05;
-    // Main interior slab (+11.10m) & dropped balcony slabs (+11.05m per A-13!)
-    addBox(4, gx(4)-0.14, y4-0.22, gz('G')+1.20, gx(10)+0.14, y4, gz('D')-1.15, C.floorWood, 2, true);
-    addBox(4, gx(4)-0.14, y4-0.22, gz('G')-0.12, gx(10)+0.14, y4bal, gz('G')+1.20, C.floorTile, 0, true);
-    addBox(4, gx(4)-0.14, y4-0.22, gz('D')-1.15, gx(8)+0.14, y4bal, gz('D')+0.14, C.floorTile, 0, true);
-    addBox(4, gx(8)-0.14, y4-0.22, gz('D')-1.15, gx(10)+0.14, y4, gz('C')+0.14, C.floorWood, 2, true);
+    // Main interior slab (+11.10m) & perimeter dropped balcony/wet-zone slabs (+11.05m per A-13!)
+    addBox(4, gx(4)-0.14, y4-0.22, gz('G')+1.61, gx(10)+0.14, y4, gz('D')-1.61, C.floorWood, 2, true);
+    addBox(4, gx(4)-0.14, y4-0.22, gz('G')-0.12, gx(10)+0.14, y4bal, gz('G')+1.61, C.floorTile, 0, true);
+    addBox(4, gx(4)-0.14, y4-0.22, gz('D')-1.61, gx(8)+0.14, y4bal, gz('D')+0.14, C.floorTile, 0, true);
+    addBox(4, gx(8)-0.14, y4-0.22, gz('D')-1.61, gx(10)+0.14, y4, gz('C')+0.14, C.floorWood, 2, true);
     addBox(4, gx(4)+0.2, y4-0.10, gz('F'), gx(9)+1.1, y4+0.02, gz('E'), C.floorMarble, 0, false);
     // Structural Columns FL4 (0.45x0.45m per S-23)
     addGridColumns(4, y4, y4t, 0.45, [
@@ -1224,61 +1291,90 @@
     addPiercedWallX(4, gz('G'), gz('D'), y4, y4t, gx(4)+0.12, 0.24, C.wallWhite, 0, [
       { a0: gz('F')+0.2, a1: gz('E')-0.2, b0: y4, b1: y4+2.00, type: 'door-wood' }
     ]);
+    // East wall FL4: AW3 ventilation window for VIP WC2 bathroom + VIP lounge window south of bathroom
     addPiercedWallX(4, gz('G'), gz('C'), y4, y4t, gx(10)-0.12, 0.24, C.wallWhite, 0, [
-      { a0: gz('D')+0.8, a1: gz('C')-0.8, b0: y4+0.90, b1: y4+2.50, type: 'window', panes: 2 }
+      { a0: gz('D')+0.75, a1: gz('D')+1.85, b0: y4+1.80, b1: y4+2.50, type: 'window', panes: 1, transom: false },
+      { a0: gz('D')+2.75, a1: gz('C')-0.75, b0: y4+0.90, b1: y4+2.50, type: 'window', panes: 2 }
     ]);
 
-    // 6 Rear Guest Rooms (4/1 - 4/6) — exact D4 (0.97x2.035m) corridor doors & AD9 (1.60x2.25m) balcony sliding doors!
+    // 6 Rear Guest Rooms (4/1 - 4/6) — mirrored pairs with WC1 (2.085x1.533m) & balcony (1.915m)
     for (let i = 0; i < 6; i++) {
       const rx0 = gx(4+i), rx1 = gx(5+i), rMid = (rx0+rx1)*0.5;
+      const isLeft = (i % 2 === 0);
+      const bx0 = isLeft ? rx1 - 2.085 : rx0;
+      const bx1 = isLeft ? rx1 : rx0 + 2.085;
+      const bal0 = isLeft ? rx0 : rx0 + 2.085;
+      const bal1 = isLeft ? rx1 - 2.085 : rx1;
+      const balMid = (bal0 + bal1) * 0.5;
       addPiercedWallZ(4, rx0, rx1, y4, y4t-0.1, gz('F'), 0.16, C.wallCream, 0, [
         { a0: rx0+0.60, a1: rx0+1.57, b0: y4, b1: y4+2.035, type: 'door-wood', ajar: (i === 0), openDir: -1 }
       ]);
-      if (i > 0) addBox(4, rx0-0.08, y4, gz('G')+1.2, rx0+0.08, y4t-0.1, gz('F'), C.wallGray, 0, false);
-      addPiercedWallZ(4, rx0, rx1, y4, y4t, gz('G')+1.2, 0.18, C.wallWhite, 0, [
-        { a0: rMid-0.80, a1: rMid+0.80, b0: y4, b1: y4+2.25, type: 'door-glass', panes: 2 }
+      if (i > 0) addBox(4, rx0-0.08, y4, gz('G')+1.61, rx0+0.08, y4t-0.1, gz('F'), C.wallGray, 0, false);
+      // En-suite WC1 bathroom (inner 2.085m half against shared grid line 5, 7, 9)
+      addGuestBathroom(4, bx0, bx1, gz('G')+0.08, gz('G')+1.61, y4, y4t, isLeft, false);
+      // Balcony sliding glass door AD9 (1.60x2.25m) ONLY in outer balcony half
+      addPiercedWallZ(4, bal0, bal1, y4, y4t, gz('G')+1.61, 0.18, C.wallWhite, 0, [
+        { a0: balMid-0.80, a1: balMid+0.80, b0: y4, b1: y4+2.25, type: 'door-glass', panes: 2 }
       ]);
-      addBox(4, rx0+0.12, y4bal+0.98, gz('G')-0.04, rx1-0.12, y4bal+1.06, gz('G')+0.08, C.frameDark, 7, false);
-      for (let b = rx0+0.3; b < rx1-0.2; b += 0.42) addBox(4, b-0.02, y4bal, gz('G'), b+0.02, y4bal+0.98, gz('G')+0.05, C.frameDark, 7, false);
-      addBox(4, rx0+0.18, y4bal+0.10, gz('G')+0.22, rx0+0.82, y4bal+0.76, gz('G')+0.62, [0.85,0.86,0.88,1], 7, false);
-      addHotelBed(4, rMid+0.1, y4, gz('F')-2.1, -1, false);
-      addBox(4, rx0+0.3, y4, gz('G')+1.4, rx1-0.3, y4+0.68, gz('G')+1.85, C.woodDark, 2, false);
+      // Balcony railing & AC condenser ONLY along balcony half
+      addBox(4, bal0+0.06, y4bal+0.98, gz('G')-0.04, bal1-0.06, y4bal+1.06, gz('G')+0.08, C.frameDark, 7, false);
+      for (let b = bal0+0.20; b < bal1-0.12; b += 0.38) addBox(4, b-0.02, y4bal, gz('G'), b+0.02, y4bal+0.98, gz('G')+0.05, C.frameDark, 7, false);
+      const acX = isLeft ? bal0+0.14 : bal1-0.78;
+      addBox(4, acX, y4bal+0.10, gz('G')+0.22, acX+0.64, y4bal+0.76, gz('G')+0.62, [0.85,0.86,0.88,1], 7, false);
+      // Hotel Bed & compact TV desk against solid shower-side bathroom wall (clear of D5 door)
+      addHotelBed(4, rMid, y4, gz('F')-2.1, -1, false);
+      const tvX0 = isLeft ? bx1-1.08 : bx0+0.12;
+      addBox(4, tvX0, y4, gz('G')+1.72, tvX0+0.96, y4+0.68, gz('G')+2.12, C.woodDark, 2, false);
     }
 
-    // 4 Front Guest Rooms (4/7 - 4/10) — exact D4 (0.97x2.035m), AD9 (1.60x2.25m), +11.05m balcony, & AW3 (1.10x0.70m, sill +1.80m) teak facade!
+    // 4 Front Guest Rooms (4/7 - 4/10) — mirrored pairs with WC1 (behind teak facade), balcony (1.915m) & AD9
     for (let i = 0; i < 4; i++) {
       const rx0 = gx(4+i), rx1 = gx(5+i), rMid = (rx0+rx1)*0.5;
+      const isLeft = (i % 2 === 0);
+      const bx0 = isLeft ? rx1 - 2.085 : rx0;
+      const bx1 = isLeft ? rx1 : rx0 + 2.085;
+      const bal0 = isLeft ? rx0 : rx0 + 2.085;
+      const bal1 = isLeft ? rx1 - 2.085 : rx1;
+      const balMid = (bal0 + bal1) * 0.5;
       addPiercedWallZ(4, rx0, rx1, y4, y4t-0.1, gz('E'), 0.16, C.wallCream, 0, [
         { a0: rx0+0.60, a1: rx0+1.57, b0: y4, b1: y4+2.035, type: 'door-wood', ajar: (i === 0), openDir: 1 }
       ]);
-      if (i > 0) addBox(4, rx0-0.08, y4, gz('E'), rx0+0.08, y4t-0.1, gz('D')-1.15, C.wallGray, 0, false);
-      addPiercedWallZ(4, rx0, rx1, y4, y4t, gz('D')-1.15, 0.18, C.wallWhite, 0, [
-        { a0: rMid-0.80, a1: rMid+0.80, b0: y4, b1: y4+2.25, type: 'door-glass', panes: 2 }
+      if (i > 0) addBox(4, rx0-0.08, y4, gz('E'), rx0+0.08, y4t-0.1, gz('D')-1.61, C.wallGray, 0, false);
+      // En-suite WC1 bathroom (skipExtWall=true because signature front teak facade panel encloses exterior side)
+      addGuestBathroom(4, bx0, bx1, gz('D')-0.07, gz('D')-1.61, y4, y4t, isLeft, true);
+      // Balcony sliding glass door AD9 (1.60x2.25m) ONLY in outer balcony half
+      addPiercedWallZ(4, bal0, bal1, y4, y4t, gz('D')-1.61, 0.18, C.wallWhite, 0, [
+        { a0: balMid-0.80, a1: balMid+0.80, b0: y4, b1: y4+2.25, type: 'door-glass', panes: 2 }
       ]);
-      addBox(4, rx0+0.12, y4bal+0.98, gz('D')-0.08, rx1-0.12, y4bal+1.06, gz('D')+0.04, C.frameDark, 7, false);
-      for (let b = rx0+0.28; b < rx1-0.2; b += 0.36) addBox(4, b-0.02, y4bal, gz('D')-0.04, b+0.02, y4bal+0.98, gz('D')+0.02, C.frameDark, 7, false);
-      addBox(4, rx0+0.18, y4bal+0.10, gz('D')-0.72, rx0+0.82, y4bal+0.76, gz('D')-0.32, [0.85,0.86,0.88,1], 7, false);
-      addHotelBed(4, rMid+0.1, y4, gz('E')+2.0, 1, false);
-      addBox(4, rx0+0.3, y4, gz('D')-1.75, rx1-0.3, y4+0.68, gz('D')-1.30, C.woodDark, 2, false);
+      // Balcony railing & AC condenser ONLY along balcony half
+      addBox(4, bal0+0.06, y4bal+0.98, gz('D')-0.08, bal1-0.06, y4bal+1.06, gz('D')+0.04, C.frameDark, 7, false);
+      for (let b = bal0+0.20; b < bal1-0.12; b += 0.36) addBox(4, b-0.02, y4bal, gz('D')-0.04, b+0.02, y4bal+0.98, gz('D')+0.02, C.frameDark, 7, false);
+      const acX = isLeft ? bal0+0.14 : bal1-0.78;
+      addBox(4, acX, y4bal+0.10, gz('D')-0.72, acX+0.64, y4bal+0.76, gz('D')-0.32, [0.85,0.86,0.88,1], 7, false);
+      // Hotel Bed & compact TV desk against solid shower-side bathroom wall (clear of D5 door)
+      addHotelBed(4, rMid, y4, gz('E')+2.0, 1, false);
+      const tvX0 = isLeft ? bx1-1.08 : bx0+0.12;
+      addBox(4, tvX0, y4, gz('D')-2.12, tvX0+0.96, y4+0.68, gz('D')-1.72, C.woodDark, 2, false);
     }
-    // Signature Tall Framed Teak Facade Panels with exact AW3 (1.10x0.70m, sill +1.80m per A-17/A-27!)
-    addPiercedWallZ(4, gx(4)+1.3, gx(5)+1.3, y4, y4t, gz('D')+0.10, 0.22, C.woodTeak, 2, [
-      { a0: gx(4)+1.70, a1: gx(4)+2.80, b0: y4+1.80, b1: y4+2.50, type: 'window', panes: 1, transom: false },
-      { a0: gx(5)+0.05, a1: gx(5)+1.15, b0: y4+1.80, b1: y4+2.50, type: 'window', panes: 1, transom: false }
+    // Signature Tall Framed Teak Facade Panels directly over paired bathrooms with exact centered AW3 (1.10x0.70m, sill +1.80m)
+    addPiercedWallZ(4, gx(5)-2.085, gx(5)+2.085, y4, y4t, gz('D')+0.04, 0.22, C.woodTeak, 2, [
+      { a0: gx(5)-1.5925, a1: gx(5)-0.4925, b0: y4+1.80, b1: y4+2.50, type: 'window', panes: 1, transom: false },
+      { a0: gx(5)+0.4925, a1: gx(5)+1.5925, b0: y4+1.80, b1: y4+2.50, type: 'window', panes: 1, transom: false }
     ]);
-    addPiercedWallZ(4, gx(6)+1.3, gx(7)+1.3, y4, y4t, gz('D')+0.10, 0.22, C.woodTeak, 2, [
-      { a0: gx(6)+1.70, a1: gx(6)+2.80, b0: y4+1.80, b1: y4+2.50, type: 'window', panes: 1, transom: false },
-      { a0: gx(7)+0.05, a1: gx(7)+1.15, b0: y4+1.80, b1: y4+2.50, type: 'window', panes: 1, transom: false }
+    addPiercedWallZ(4, gx(7)-2.085, gx(7)+2.085, y4, y4t, gz('D')+0.04, 0.22, C.woodTeak, 2, [
+      { a0: gx(7)-1.5925, a1: gx(7)-0.4925, b0: y4+1.80, b1: y4+2.50, type: 'window', panes: 1, transom: false },
+      { a0: gx(7)+0.4925, a1: gx(7)+1.5925, b0: y4+1.80, b1: y4+2.50, type: 'window', panes: 1, transom: false }
     ]);
 
-    // VIP Suite 4/11 (Grid 8-10, Row C-D) — exact D4 door (0.97x2.035m) + King Bed + Lounge Sofa
+    // VIP Suite 4/11 (Grid 8-10, Row C-D) — exact D4 door (0.97x2.035m), WC2 bathroom, King Bed & Lounge Sofa
     addPiercedWallZ(4, gx(8), gx(9)+1.8, y4, y4t-0.1, gz('D'), 0.16, C.wallCream, 0, [
       { a0: gx(8)+0.50, a1: gx(8)+1.47, b0: y4, b1: y4+2.035, type: 'door-wood', ajar: true, openDir: 1 }
     ]);
+    addVipBathroom(4, gx(10)-1.82, gx(10)-0.12, gz('D')+0.12, gz('D')+2.48, y4, y4t);
     addCornerTowerFront(4, y4, y4t, false);
-    addHotelBed(4, gx(8)+2.4, y4, gz('C')-2.6, 1, true);
-    addBox(4, gx(9)+1.3, y4, gz('C')-2.6, gx(9)+3.2, y4+0.44, gz('C')-1.6, C.sofa, 0, true);
-    addBox(4, gx(9)+1.5, y4, gz('C')-3.4, gx(9)+2.9, y4+0.40, gz('C')-2.8, C.woodDark, 2, false);
+    addHotelBed(4, gx(8)+2.2, y4, gz('C')-2.4, 1, true);
+    addBox(4, gx(9)+1.3, y4, gz('C')-2.0, gx(9)+3.2, y4+0.44, gz('C')-1.0, C.sofa, 0, true);
+    addBox(4, gx(9)+1.5, y4, gz('C')-2.75, gx(9)+2.9, y4+0.40, gz('C')-2.15, C.woodDark, 2, false);
     addElevatorFloor(4, y4, y4t, true);
     addSwitchbackStair(4, gx(8)+0.05, gx(9)-0.05, y4, 3.50, gz('E')-4.10, gz('E'), { gap: 0.25, landDepth: 1.625, steps: 10 });
     addSwitchbackStair(4, gx(4)-2.15, gx(4)-0.10, y4, 3.50, gz('E')-3.01, gz('E'), { gap: 0.15, landDepth: 0.90, steps: 9 });
