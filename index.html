@@ -4,247 +4,99 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>3D Building Viewer — อาคารเรียนและปฏิบัติการ สาขาวิชาการท่องเที่ยวและการโรงแรม</title>
-  <meta name="description" content="เว็บ 3D Interactive Building Viewer พร้อมโหมดเดินชม First-Person Walkthrough และป้ายชื่อห้อง 3D อาคารเรียนและปฏิบัติการ สาขาวิชาการท่องเที่ยวและการโรงแรม วิทยาลัยอาชีวศึกษาอุดรธานี" />
+  <meta name="description" content="เว็บ 3D Interactive Building Viewer เสมือนจริง พร้อมโหมดเดินชม First-Person Walkthrough และป้ายชื่อห้อง 3D อาคารเรียนและปฏิบัติการ สาขาวิชาการท่องเที่ยวและการโรงแรม วิทยาลัยอาชีวศึกษาอุดรธานี" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232563eb'/><text x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='sans-serif' font-size='14' font-weight='bold'>3D</text></svg>" />
   <style>
     :root {
       --bg: #0b1120;
       --panel: rgba(15, 23, 42, 0.90);
-      --panel-solid: #0f172a;
       --panel-border: rgba(148, 163, 184, 0.22);
       --fg: #f8fafc;
       --muted: #94a3b8;
       --primary: #3b82f6;
-      --primary-hover: #2563eb;
       --primary-fg: #ffffff;
       --accent: #f59e0b;
-      --chip-bg: rgba(30, 41, 59, 0.78);
+      --chip-bg: rgba(30, 41, 59, 0.80);
     }
     * { box-sizing: border-box; }
     html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: var(--bg);
-      color: var(--fg);
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--fg);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Thai", "Sarabun", Roboto, sans-serif;
-      font-size: 13px;
-      user-select: none;
-      -webkit-user-select: none;
+      font-size: 13px; user-select: none; -webkit-user-select: none;
     }
-    #glCanvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      cursor: grab;
-      touch-action: none;
-    }
+    #glCanvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
     #glCanvas:active { cursor: grabbing; }
 
-    /* 3D Projected Room Labels Layer */
-    #labelsLayer {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
-      z-index: 10;
-    }
+    #labelsLayer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 10; }
     .room-label {
-      position: absolute;
-      left: 0;
-      top: 0;
-      transform: translate(-50%, -100%);
-      pointer-events: auto;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 9px;
-      border-radius: 999px;
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      color: #f8fafc;
-      font-size: 11px;
-      font-weight: 500;
-      white-space: nowrap;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.35);
-      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+      position: absolute; left: 0; top: 0; transform: translate(-50%, -100%);
+      pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 9px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(148, 163, 184, 0.38);
+      color: #f8fafc; font-size: 11px; font-weight: 500; white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.35); transition: border-color 0.14s, background 0.14s;
     }
-    .room-label:hover {
-      border-color: var(--accent);
-      background: rgba(30, 41, 59, 0.96);
-      z-index: 50;
-    }
-    .room-label .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--primary);
-      flex-shrink: 0;
-    }
-    .room-label[data-floor="4"] .dot { background: #f59e0b; }
-    .room-label[data-floor="5"] .dot { background: #10b981; }
+    .room-label:hover { border-color: var(--accent); background: rgba(30, 41, 59, 0.98); z-index: 50; }
+    .room-label .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); flex-shrink: 0; }
     .room-label[data-floor="1"] .dot { background: #38bdf8; }
     .room-label[data-floor="2"] .dot { background: #a78bfa; }
     .room-label[data-floor="3"] .dot { background: #fb7185; }
+    .room-label[data-floor="4"] .dot { background: #f59e0b; }
+    .room-label[data-floor="5"] .dot { background: #10b981; }
     .room-label::after {
-      content: "";
-      position: absolute;
-      left: 50%;
-      top: 100%;
-      width: 1px;
-      height: 10px;
-      background: rgba(248, 250, 252, 0.45);
-      transform: translateX(-50%);
+      content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 10px;
+      background: rgba(248, 250, 252, 0.45); transform: translateX(-50%);
     }
 
-    /* Glass HUD Panels */
     .glass {
-      background: var(--panel);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--panel-border);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+      background: var(--panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border); box-shadow: 0 12px 32px rgba(0,0,0,0.32);
     }
 
-    /* Top Header */
     header.topbar {
-      position: fixed;
-      top: 12px;
-      left: 12px;
-      z-index: 25;
-      border-radius: 14px;
-      padding: 10px 14px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      max-width: calc(100vw - 24px);
+      position: fixed; top: 12px; left: 12px; z-index: 25; border-radius: 14px;
+      padding: 10px 14px; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 24px);
     }
     .brand-badge {
-      width: 30px;
-      height: 30px;
-      border-radius: 9px;
-      background: linear-gradient(135deg, #2563eb, #0ea5e9);
-      color: #fff;
-      font-weight: 700;
-      font-size: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
+      width: 30px; height: 30px; border-radius: 9px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9); color: #fff;
+      font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
     .brand-text { min-width: 0; }
-    .brand-title {
-      margin: 0;
-      font-size: 13.5px;
-      font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .brand-sub {
-      margin: 2px 0 0;
-      font-size: 11px;
-      color: var(--muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+    .brand-title { margin: 0; font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-sub { margin: 2px 0 0; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    /* Mode Switcher Pill (Orbit vs Walkthrough) */
     .mode-pill {
-      position: fixed;
-      top: 12px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 25;
-      border-radius: 999px;
-      padding: 4px;
-      display: flex;
-      gap: 4px;
+      position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 25;
+      border-radius: 999px; padding: 4px; display: flex; gap: 4px;
     }
     .mode-btn {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      padding: 7px 14px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.16s ease;
-      white-space: nowrap;
+      border: none; background: transparent; color: var(--muted); padding: 7px 14px;
+      border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+      transition: all 0.16s ease; white-space: nowrap;
     }
     .mode-btn:hover { color: var(--fg); }
-    .mode-btn.active {
-      background: var(--primary);
-      color: var(--primary-fg);
-      box-shadow: 0 2px 10px rgba(59, 130, 246, 0.45);
-    }
+    .mode-btn.active { background: var(--primary); color: var(--primary-fg); box-shadow: 0 2px 10px rgba(59,130,246,0.45); }
 
-    /* Right Sidebar */
     aside.sidebar {
-      position: fixed;
-      top: 12px;
-      right: 12px;
-      bottom: 12px;
-      width: 308px;
-      z-index: 24;
-      border-radius: 14px;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      transition: transform 0.22s ease;
+      position: fixed; top: 12px; right: 12px; bottom: 12px; width: 308px; z-index: 24;
+      border-radius: 14px; display: flex; flex-direction: column; overflow: hidden; transition: transform 0.22s ease;
     }
-    .tabs {
-      display: flex;
-      border-bottom: 1px solid var(--panel-border);
-      flex-shrink: 0;
-    }
+    .tabs { display: flex; border-bottom: 1px solid var(--panel-border); flex-shrink: 0; }
     .tab-btn {
-      flex: 1;
-      background: transparent;
-      border: none;
-      border-bottom: 2px solid transparent;
-      color: var(--muted);
-      padding: 11px 6px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
+      flex: 1; background: transparent; border: none; border-bottom: 2px solid transparent;
+      color: var(--muted); padding: 11px 6px; font-size: 12px; font-weight: 600; cursor: pointer;
     }
-    .tab-btn.active {
-      color: var(--fg);
-      border-bottom-color: var(--primary);
-    }
-    .tab-pane {
-      padding: 14px;
-      overflow-y: auto;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
+    .tab-btn.active { color: var(--fg); border-bottom-color: var(--primary); }
+    .tab-pane { padding: 14px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 14px; }
     .tab-pane.hidden { display: none; }
     .tab-pane::-webkit-scrollbar { width: 5px; }
-    .tab-pane::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.3);
-      border-radius: 999px;
-    }
+    .tab-pane::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.3); border-radius: 999px; }
 
-    .sec {
-      padding-top: 12px;
-      border-top: 1px solid var(--panel-border);
-    }
+    .sec { padding-top: 12px; border-top: 1px solid var(--panel-border); }
     .sec:first-child { padding-top: 0; border-top: none; }
-    .sec-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 8px;
-    }
+    .sec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
     .sec-title { font-weight: 600; font-size: 12px; color: var(--fg); }
     .sec-val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #60a5fa; }
 
@@ -254,173 +106,65 @@
     .col-span-2 { grid-column: span 2; }
 
     .chip {
-      background: var(--chip-bg);
-      color: #e2e8f0;
-      border: 1px solid var(--panel-border);
-      border-radius: 8px;
-      padding: 6px 8px;
-      font-size: 11.5px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.14s ease;
-      text-align: center;
+      background: var(--chip-bg); color: #e2e8f0; border: 1px solid var(--panel-border);
+      border-radius: 8px; padding: 6px 8px; font-size: 11.5px; font-weight: 500;
+      cursor: pointer; transition: all 0.14s ease; text-align: center;
     }
     .chip.left { text-align: left; padding: 7px 9px; }
-    .chip:hover { border-color: rgba(96, 165, 250, 0.65); background: rgba(51, 65, 85, 0.9); }
-    .chip.active {
-      background: var(--primary);
-      color: var(--primary-fg);
-      border-color: transparent;
-      box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35);
-    }
+    .chip:hover { border-color: rgba(96,165,250,0.65); background: rgba(51,65,85,0.92); }
+    .chip.active { background: var(--primary); color: var(--primary-fg); border-color: transparent; box-shadow: 0 2px 8px rgba(59,130,246,0.35); }
 
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--primary);
-      cursor: pointer;
-    }
-    .checks {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px 14px;
-      margin-top: 8px;
-    }
-    .checks label {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      color: #cbd5e1;
-      cursor: pointer;
-    }
+    input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+    .checks { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-top: 8px; }
+    .checks label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #cbd5e1; cursor: pointer; }
     .checks input { accent-color: var(--primary); cursor: pointer; }
 
-    /* Zone Cards */
     .zone-card {
-      width: 100%;
-      text-align: left;
-      background: rgba(30, 41, 59, 0.65);
-      border: 1px solid var(--panel-border);
-      border-radius: 10px;
-      padding: 9px 11px;
-      color: var(--fg);
-      cursor: pointer;
-      transition: all 0.15s ease;
+      width: 100%; text-align: left; background: rgba(30,41,59,0.65); border: 1px solid var(--panel-border);
+      border-radius: 10px; padding: 9px 11px; color: var(--fg); cursor: pointer; transition: all 0.15s ease;
     }
-    .zone-card:hover { border-color: var(--primary); background: rgba(30, 41, 59, 0.95); }
+    .zone-card:hover { border-color: var(--primary); background: rgba(30,41,59,0.95); }
     .zone-name { font-weight: 600; font-size: 12px; }
     .zone-lvl { font-family: ui-monospace, monospace; font-size: 11px; color: #60a5fa; margin: 2px 0; }
     .zone-desc { font-size: 11px; color: var(--muted); line-height: 1.4; }
 
-    /* Spec Box */
-    .spec-box {
-      background: rgba(30, 41, 59, 0.55);
-      border: 1px solid var(--panel-border);
-      border-radius: 10px;
-      padding: 10px;
-      font-size: 11.5px;
-      line-height: 1.5;
-      color: #cbd5e1;
-    }
+    .spec-box { background: rgba(30,41,59,0.55); border: 1px solid var(--panel-border); border-radius: 10px; padding: 10px; font-size: 11.5px; line-height: 1.5; color: #cbd5e1; }
     .spec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-family: ui-monospace, monospace; font-size: 11px; }
-    .spec-cell { background: rgba(30, 41, 59, 0.55); border: 1px solid var(--panel-border); border-radius: 8px; padding: 7px 9px; }
+    .spec-cell { background: rgba(30,41,59,0.55); border: 1px solid var(--panel-border); border-radius: 8px; padding: 7px 9px; }
     .spec-cell span { display: block; color: #60a5fa; font-weight: 600; margin-top: 2px; }
 
-    /* Walkthrough HUD (Bottom Center + Mobile D-Pad) */
-    #walkHud {
-      position: fixed;
-      bottom: 56px;
-      left: 12px;
-      z-index: 25;
-      display: none;
-      flex-direction: column;
-      gap: 8px;
-      max-width: calc(100vw - 340px);
-    }
+    #walkHud { position: fixed; bottom: 56px; left: 12px; z-index: 25; display: none; flex-direction: column; gap: 8px; max-width: calc(100vw - 340px); }
     #walkHud.visible { display: flex; }
-    .walk-bar {
-      border-radius: 12px;
-      padding: 8px 10px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-    }
-    .walk-pad {
-      display: inline-grid;
-      grid-template-columns: repeat(3, 34px);
-      gap: 4px;
-      padding: 6px;
-      border-radius: 12px;
-      width: fit-content;
-    }
+    .walk-bar { border-radius: 12px; padding: 8px 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .walk-pad { display: inline-grid; grid-template-columns: repeat(3, 34px); gap: 4px; padding: 6px; border-radius: 12px; width: fit-content; }
     .pad-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
-      border: 1px solid var(--panel-border);
-      background: var(--chip-bg);
-      color: var(--fg);
-      font-weight: 700;
-      font-size: 13px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--panel-border);
+      background: var(--chip-bg); color: var(--fg); font-weight: 700; font-size: 13px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
     }
     .pad-btn:active { background: var(--primary); }
 
-    /* Bottom Status Bar */
     footer.statusbar {
-      position: fixed;
-      bottom: 12px;
-      left: 12px;
-      z-index: 24;
-      border-radius: 12px;
-      padding: 7px 12px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 11.5px;
-      color: var(--muted);
+      position: fixed; bottom: 12px; left: 12px; z-index: 24; border-radius: 12px;
+      padding: 7px 12px; display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--muted);
     }
     .status-sep { width: 1px; height: 13px; background: var(--panel-border); }
     .status-active { color: var(--fg); font-weight: 600; }
     .reset-btn {
-      background: rgba(51, 65, 85, 0.9);
-      color: #f8fafc;
-      border: 1px solid var(--panel-border);
-      border-radius: 6px;
-      padding: 3px 9px;
-      font-size: 11px;
-      cursor: pointer;
+      background: rgba(51,65,85,0.9); color: #f8fafc; border: 1px solid var(--panel-border);
+      border-radius: 6px; padding: 3px 9px; font-size: 11px; cursor: pointer;
     }
     .reset-btn:hover { background: var(--primary); border-color: transparent; }
 
     #mobileMenuBtn {
-      display: none;
-      background: var(--chip-bg);
-      color: var(--fg);
-      border: 1px solid var(--panel-border);
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
+      display: none; background: var(--chip-bg); color: var(--fg); border: 1px solid var(--panel-border);
+      border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
     }
-
-    @media (max-width: 900px) {
-      .mode-pill { top: auto; bottom: 56px; left: 50%; }
-    }
+    @media (max-width: 900px) { .mode-pill { top: auto; bottom: 56px; left: 50%; } }
     @media (max-width: 720px) {
       header.topbar { right: 12px; justify-content: space-between; }
       #mobileMenuBtn { display: inline-block; }
-      aside.sidebar {
-        top: 72px;
-        bottom: 58px;
-        width: calc(100vw - 24px);
-        transform: translateX(112%);
-      }
+      aside.sidebar { top: 72px; bottom: 58px; width: calc(100vw - 24px); transform: translateX(112%); }
       aside.sidebar.open { transform: translateX(0); }
       .mode-pill { top: 68px; bottom: auto; left: 12px; transform: none; }
       #walkHud { max-width: calc(100vw - 24px); bottom: 56px; }
@@ -430,31 +174,25 @@
 </head>
 <body>
 
-  <!-- WebGL 3D Canvas -->
   <canvas id="glCanvas"></canvas>
-
-  <!-- 3D Projected Room Labels -->
   <div id="labelsLayer"></div>
 
-  <!-- Top Left Title -->
   <header class="topbar glass">
     <div style="display:flex;align-items:center;gap:10px;min-width:0;">
       <div class="brand-badge">3D</div>
       <div class="brand-text">
         <h1 class="brand-title">อาคารโรงแรมและปฏิบัติการท่องเที่ยว</h1>
-        <p class="brand-sub">วิทยาลัยอาชีวศึกษาอุดรธานี • 5 ชั้น • 39.3 × 30.4 ม.</p>
+        <p class="brand-sub">วิทยาลัยอาชีวศึกษาอุดรธานี • 5 ชั้น • 39.3 × 30.4 ม. • เสมือนจริง</p>
       </div>
     </div>
     <button id="mobileMenuBtn">เมนู</button>
   </header>
 
-  <!-- Mode Switcher (Orbit vs First-Person Walkthrough) -->
   <div class="mode-pill glass" role="tablist">
     <button id="btnModeOrbit" class="mode-btn active">มุมมองอิสระ (Orbit)</button>
     <button id="btnModeWalk" class="mode-btn">เดินชมภายใน (Walkthrough)</button>
   </div>
 
-  <!-- Right Inspector & Controls Sidebar -->
   <aside id="sidePanel" class="sidebar glass">
     <div class="tabs">
       <button data-tab="controls" class="tab-btn active">ควบคุม 3D</button>
@@ -462,7 +200,6 @@
       <button data-tab="specs" class="tab-btn">ข้อมูลแบบ</button>
     </div>
 
-    <!-- Tab 1: Controls -->
     <div id="tab-controls" class="tab-pane">
       <div class="sec">
         <div class="sec-head">
@@ -531,13 +268,11 @@
       </div>
     </div>
 
-    <!-- Tab 2: Floors & Rooms -->
     <div id="tab-floors" class="tab-pane hidden">
       <div style="color:var(--muted);font-size:11.5px;">คลิกที่โซนเพื่อบินกล้องเข้าไปดู (หรือวาร์ปไปยืนในโหมดเดินชม)</div>
       <div id="zoneList" style="display:flex;flex-direction:column;gap:8px;"></div>
     </div>
 
-    <!-- Tab 3: Blueprint Specs -->
     <div id="tab-specs" class="tab-pane hidden">
       <div class="spec-box">
         <strong style="color:var(--fg);">โครงการ</strong><br />
@@ -558,16 +293,15 @@
         </div>
       </div>
       <div class="spec-box">
-        <strong style="color:var(--fg);">ระบบกริดและวัสดุ</strong><br />
-        • แนวนอน (Grid 1–10): 39.30 ม.<br />
-        • แนวลึก (Grid A–G): 30.40 ม.<br />
-        • หลังคา: กระเบื้องคอนกรีตแผ่นเรียบสีน้ำตาลเข้ม (Black Wood)<br />
-        • ฟาซาด: ผนังปูนฉาบขาวเทา + แผงไม้สังเคราะห์/PU + กระจกกรอบอลูมิเนียมเทาดำ
+        <strong style="color:var(--fg);">รายละเอียดสถาปัตยกรรม (จากแบบ A-10 – A-41)</strong><br />
+        • โครงสร้าง คสล. ระบบกริด 1–10 (39.30 ม.) × A–G (30.40 ม.)<br />
+        • หลังคากระเบื้องคอนกรีตแผ่นเรียบสีน้ำตาลเข้ม (Black Wood) พร้อมครอบสันและเชิงชายคอมโพสิต<br />
+        • กันสาดหน้าอาคารโครงเหล็กถัก (Space Truss) พร้อมทางลาดคนพิการ (Ramp 1) และลานจอดรถ<br />
+        • ชั้น 4 ห้องพักปฏิบัติการ 11 ห้อง (เตียงเดี่ยว/คู่/Connecting/VIP 4/11) พร้อมระเบียงและ CDU แอร์
       </div>
     </div>
   </aside>
 
-  <!-- First-Person Walkthrough Controls HUD -->
   <div id="walkHud">
     <div class="walk-pad glass" aria-label="ปุ่มเดิน">
       <div></div>
@@ -582,14 +316,13 @@
       <button class="chip active" data-tp="lobby">ชั้น 1 ล็อบบี้</button>
       <button class="chip" data-tp="restaurant">ชั้น 1 ห้องอาหาร</button>
       <button class="chip" data-tp="seminar">ชั้น 2 สัมมนา</button>
-      <button class="chip" data-tp="floor3">ชั้น 3 โถงเรียน</button>
+      <button class="chip" data-tp="floor3">ชั้น 3 ห้องเรียน</button>
       <button class="chip" data-tp="floor4">ชั้น 4 ห้องพัก</button>
       <button class="chip" data-tp="vip">ชั้น 4 ห้อง VIP</button>
       <button class="chip" data-tp="rooftop">ชั้น 5 ดาดฟ้า</button>
     </div>
   </div>
 
-  <!-- Bottom Telemetry Bar -->
   <footer class="statusbar glass">
     <span id="hintText" class="desktop-hint">ลากซ้าย: หมุน • ลากขวา/Shift: เลื่อน • สโครล: ซูม</span>
     <span class="status-sep desktop-hint"></span>
@@ -659,7 +392,40 @@
     }
   };
 
-  // ==================== SHADERS ====================
+  // ==================== SKY GRADIENT SHADER ====================
+  const VS_SKY = `
+    attribute vec2 aQuad;
+    varying vec2 vUv;
+    void main() {
+      vUv = aQuad * 0.5 + 0.5;
+      gl_Position = vec4(aQuad, 0.9999, 1.0);
+    }
+  `;
+  const FS_SKY = `
+    precision mediump float;
+    varying vec2 vUv;
+    uniform vec3 uTopCol;
+    uniform vec3 uHorCol;
+    uniform vec3 uBotCol;
+    void main() {
+      float t = vUv.y;
+      vec3 col = t > 0.45
+        ? mix(uHorCol, uTopCol, smoothstep(0.45, 1.0, t))
+        : mix(uBotCol, uHorCol, smoothstep(0.0, 0.45, t));
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `;
+
+  // ==================== REALISTIC ARCHITECTURAL PBR-LIKE SHADER ====================
+  // Material IDs (aMat):
+  // 0 = architectural stucco/concrete wall
+  // 1 = architectural reflective glass (warm glow at night)
+  // 2 = ribbed teak wood / PU facade cladding
+  // 3 = dark-brown concrete flat tile roof (courses + tile joints)
+  // 4 = warm emissive architectural lamp / signage
+  // 5 = lush grass / foliage micro-texture
+  // 6 = concrete pavement / road joints
+  // 7 = painted metal / car clearcoat
   const VS_MESH = `
     attribute vec3 aPos;
     attribute vec3 aNorm;
@@ -695,6 +461,13 @@
     uniform float uNightFactor;
     uniform float uArchMode;
     uniform float uXrayAlpha;
+
+    float hash21(vec2 p) {
+      p = fract(p * vec2(123.34, 456.21));
+      p += dot(p, p + 45.32);
+      return fract(p.x * p.y);
+    }
+
     void main() {
       vec3 N = normalize(vNorm);
       vec3 L = normalize(uSunDir);
@@ -702,45 +475,92 @@
       vec3 H = normalize(L + V);
 
       float ndl = max(dot(N, L), 0.0);
-      float backLight = max(dot(N, -L), 0.0) * 0.16;
+      float wrapNdl = max((dot(N, L) + 0.18) / 1.18, 0.0);
+      float backLight = max(dot(N, -L), 0.0) * 0.14;
       float hemi = N.y * 0.5 + 0.5;
       vec3 ambient = mix(uGroundColor, uSkyColor, hemi);
 
-      float ao = clamp(0.78 + 0.22 * smoothstep(0.0, 4.5, vWorldPos.y), 0.74, 1.0);
-      if (abs(N.y) < 0.2) ao *= 0.96;
-
-      vec3 baseCol = vColor.rgb;
-      if (uArchMode > 0.5) {
-        float lum = dot(baseCol, vec3(0.299, 0.587, 0.114));
-        baseCol = mix(vec3(0.92, 0.93, 0.95), vec3(0.68, 0.74, 0.80), 1.0 - lum);
-        if (vMat > 0.5 && vMat < 1.5) baseCol = vec3(0.55, 0.72, 0.85);
-        if (vMat > 2.5 && vMat < 3.5) baseCol = vec3(0.42, 0.46, 0.52);
+      // Architectural height & crevice AO
+      float groundAO = smoothstep(0.0, 2.2, vWorldPos.y);
+      float floorJoint = abs(fract((vWorldPos.y - 0.60) / 3.50) - 0.5);
+      float ao = mix(0.76, 1.0, groundAO);
+      if (abs(N.y) < 0.25) {
+        ao *= 0.94 + 0.06 * smoothstep(0.0, 0.06, floorJoint);
       }
 
-      vec3 col = baseCol * (ambient * ao + uSunColor * (ndl * 0.85 + backLight));
+      vec3 baseCol = vColor.rgb;
+      float specStr = 0.06;
+      float specPow = 16.0;
+
+      if (uArchMode > 0.5) {
+        float lum = dot(baseCol, vec3(0.299, 0.587, 0.114));
+        baseCol = mix(vec3(0.93, 0.94, 0.96), vec3(0.68, 0.74, 0.80), 1.0 - lum);
+        if (vMat > 0.5 && vMat < 1.5) baseCol = vec3(0.55, 0.72, 0.85);
+        if (vMat > 2.5 && vMat < 3.5) baseCol = vec3(0.42, 0.46, 0.52);
+      } else {
+        // Procedural architectural surface textures
+        if (vMat < 0.5) {
+          // Stucco micro-grain
+          float grain = hash21(floor(vWorldPos.xz * 8.0 + vWorldPos.y * 8.0)) * 0.035 - 0.017;
+          baseCol += vec3(grain);
+        } else if (vMat > 1.5 && vMat < 2.5) {
+          // Ribbed teak wood / PU facade cladding
+          float rib = 0.90 + 0.10 * sin((vWorldPos.x + vWorldPos.z) * 26.0);
+          float grain = 0.97 + 0.03 * sin(vWorldPos.y * 12.0 + vWorldPos.x * 5.0);
+          baseCol *= rib * grain;
+          specStr = 0.16; specPow = 24.0;
+        } else if (vMat > 2.5 && vMat < 3.5) {
+          // Dark-brown concrete flat tile roof courses + overlapping vertical seams
+          float course = smoothstep(0.0, 0.18, fract(vWorldPos.y * 4.2));
+          float seamX = smoothstep(0.0, 0.07, abs(fract((vWorldPos.x + vWorldPos.z) * 2.2) - 0.5));
+          float tileVar = 0.95 + 0.05 * hash21(floor(vec2(vWorldPos.x + vWorldPos.z, vWorldPos.y) * 3.0));
+          baseCol *= (0.84 + 0.16 * course) * (0.92 + 0.08 * seamX) * tileVar;
+          specStr = 0.22; specPow = 28.0;
+        } else if (vMat > 4.5 && vMat < 5.5) {
+          // Grass & tropical foliage variation
+          float patch1 = sin(vWorldPos.x * 0.45) * cos(vWorldPos.z * 0.45) * 0.05;
+          float blade = (hash21(floor(vWorldPos.xz * 5.0)) - 0.5) * 0.06;
+          baseCol += vec3(patch1 * 0.4, patch1 + blade, patch1 * 0.2);
+          specStr = 0.02;
+        } else if (vMat > 5.5 && vMat < 6.5) {
+          // Concrete driveway expansion joints
+          float jx = smoothstep(0.0, 0.035, abs(fract(vWorldPos.x * 0.25) - 0.5));
+          float jz = smoothstep(0.0, 0.035, abs(fract(vWorldPos.z * 0.25) - 0.5));
+          float grit = (hash21(floor(vWorldPos.xz * 7.0)) - 0.5) * 0.035;
+          baseCol = baseCol * (0.91 + 0.09 * min(jx, jz)) + vec3(grit);
+          specStr = 0.08;
+        } else if (vMat > 6.5) {
+          // Metallic / automotive clearcoat
+          specStr = 0.55; specPow = 64.0;
+        }
+      }
+
+      vec3 col = baseCol * (ambient * ao + uSunColor * (wrapNdl * 0.82 + backLight));
+      float spec = pow(max(dot(N, H), 0.0), specPow);
+      col += uSunColor * spec * specStr;
 
       if (vMat > 0.5 && vMat < 1.5) {
-        float spec = pow(max(dot(N, H), 0.0), 48.0);
+        // Glass Fresnel sky reflection + warm lit hotel interior at night
         float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
-        col += uSunColor * spec * 0.65;
-        col = mix(col, uSkyColor * 1.15, fresnel * 0.45);
-        vec3 warmGlow = vec3(1.0, 0.78, 0.45) * (0.65 + 0.35 * sin(vWorldPos.x * 1.7 + vWorldPos.z * 1.3));
-        col = mix(col, warmGlow, uNightFactor * 0.78);
-      } else if (vMat > 1.5 && vMat < 2.5) {
-        float spec = pow(max(dot(N, H), 0.0), 18.0);
-        col += uSunColor * spec * 0.12;
-      } else if (vMat > 2.5 && vMat < 3.5) {
-        float stripe = 0.94 + 0.06 * sin(vWorldPos.y * 18.0);
-        col *= stripe;
+        float gSpec = pow(max(dot(N, H), 0.0), 64.0);
+        vec3 reflCol = mix(uSkyColor * 1.15, vec3(0.85, 0.93, 1.0), 0.35);
+        col = mix(col, reflCol, fresnel * 0.55) + uSunColor * gSpec * 0.75;
+        float roomSeed = 0.68 + 0.32 * sin(floor(vWorldPos.x * 0.35) * 2.1 + floor(vWorldPos.y * 0.3) * 3.7);
+        vec3 warmGlow = vec3(1.0, 0.79, 0.46) * roomSeed;
+        col = mix(col, warmGlow, uNightFactor * 0.80);
+      } else if (vMat > 3.5 && vMat < 4.5) {
+        // Emissive lamps / illuminated signage
+        col = mix(baseCol * 0.95, baseCol * 1.45, 0.35 + 0.65 * uNightFactor);
       }
 
       float dist = length(uCamPos - vWorldPos);
-      float fog = smoothstep(80.0, 190.0, dist);
-      col = mix(col, uFogColor, fog * 0.85);
+      float fog = smoothstep(85.0, 210.0, dist);
+      col = mix(col, uFogColor, fog * 0.82);
 
       gl_FragColor = vec4(col, vColor.a * uXrayAlpha);
     }
   `;
+
   const VS_LINE = `
     attribute vec3 aPos;
     uniform mat4 uMVP;
@@ -770,8 +590,14 @@
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
     return p;
   }
+  const skyProg = createProg(VS_SKY, FS_SKY);
   const meshProg = createProg(VS_MESH, FS_MESH);
   const lineProg = createProg(VS_LINE, FS_LINE);
+
+  // Fullscreen sky quad buffer
+  const skyBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
 
   // ==================== ARCHITECTURAL GRID (ตึกโรงแรม.pdf) ====================
   const GX = [0, 5.65, 11.30, 15.30, 19.30, 23.30, 27.30, 31.30, 35.30, 39.30].map(v => v - 19.65);
@@ -834,37 +660,49 @@
       for (const [a, b] of segs) e.push(a[0],a[1],a[2], b[0],b[1],b[2]);
     }
   }
+
+  // Stepped architectural hip roof with fascia, soffit, ridge cap & hip tiles
   function addHipRoof(floor, x0, z0, x1, z1, yBase, yRidge, overhang, col, fasciaCol) {
     if (x0 > x1) [x0, x1] = [x1, x0];
     if (z0 > z1) [z0, z1] = [z1, z0];
     const rx0 = x0 - overhang, rx1 = x1 + overhang;
     const rz0 = z0 - overhang, rz1 = z1 + overhang;
     const w = rx1 - rx0, d = rz1 - rz0;
-    addBox(floor, rx0, yBase - 0.24, rz0, rx1, yBase + 0.04, rz1, fasciaCol, 0, true);
+
+    // Stepped white composite fascia & dark soffit underside
+    addBox(floor, rx0 + 0.08, yBase - 0.30, rz0 + 0.08, rx1 - 0.08, yBase - 0.14, rz1 - 0.08, [0.82, 0.81, 0.78, 1], 0, false);
+    addBox(floor, rx0, yBase - 0.16, rz0, rx1, yBase + 0.05, rz1, fasciaCol, 0, true);
+
     const target = buckets[floor].opaque;
     const e = buckets[floor].edges;
     const c00 = [rx0, yBase, rz0], c10 = [rx1, yBase, rz0];
     const c11 = [rx1, yBase, rz1], c01 = [rx0, yBase, rz1];
+    const capCol = [col[0]*0.78, col[1]*0.78, col[2]*0.78, 1];
+
     if (w >= d) {
-      const inset = d * 0.46;
+      const inset = d * 0.45;
       const r0 = [rx0 + inset, yRidge, (rz0 + rz1) * 0.5];
       const r1 = [rx1 - inset, yRidge, (rz0 + rz1) * 0.5];
       pushQuad(target, c01, c11, r1, r0, col, 3);
       pushQuad(target, c10, c00, r0, r1, col, 3);
       pushTri(target, c00, c01, r0, col, 3);
       pushTri(target, c11, c10, r1, col, 3);
+      // Ridge cap beam
+      addBox(floor, r0[0]-0.1, yRidge-0.04, r0[2]-0.14, r1[0]+0.1, yRidge+0.12, r1[2]+0.14, capCol, 3, false);
       for (const [a,b] of [[c00,r0],[c01,r0],[c10,r1],[c11,r1],[r0,r1]]) e.push(a[0],a[1],a[2], b[0],b[1],b[2]);
     } else {
-      const inset = w * 0.46;
+      const inset = w * 0.45;
       const r0 = [(rx0 + rx1) * 0.5, yRidge, rz0 + inset];
       const r1 = [(rx0 + rx1) * 0.5, yRidge, rz1 - inset];
       pushQuad(target, c00, c01, r1, r0, col, 3);
       pushQuad(target, c11, c10, r0, r1, col, 3);
       pushTri(target, c10, c00, r0, col, 3);
       pushTri(target, c01, c11, r1, col, 3);
+      addBox(floor, r0[0]-0.14, yRidge-0.04, r0[2]-0.1, r1[0]+0.14, yRidge+0.12, r1[2]+0.1, capCol, 3, false);
       for (const [a,b] of [[c00,r0],[c10,r0],[c01,r1],[c11,r1],[r0,r1]]) e.push(a[0],a[1],a[2], b[0],b[1],b[2]);
     }
   }
+
   function addCylinder(floor, cx, y0, cz, r, y1, segs, col, mat = 0) {
     const target = buckets[floor].opaque;
     for (let i = 0; i < segs; i++) {
@@ -875,266 +713,479 @@
       pushTri(target, [cx,y1,cz], [x0,y1,z0], [x1,y1,z1], col, mat);
     }
   }
+
+  // Sculpted multi-tiered tropical tree with contact shadow
   function addTree(floor, cx, cz, scale = 1.0) {
-    addCylinder(floor, cx, 0.0, cz, 0.16*scale, 1.5*scale, 7, [0.42, 0.30, 0.20, 1], 0);
-    addBox(floor, cx-1.1*scale, 1.4*scale, cz-1.1*scale, cx+1.1*scale, 3.0*scale, cz+1.1*scale, [0.24, 0.44, 0.22, 1], 0, false);
-    addBox(floor, cx-0.8*scale, 2.7*scale, cz-0.8*scale, cx+0.8*scale, 3.9*scale, cz+0.8*scale, [0.30, 0.52, 0.25, 1], 0, false);
+    // Contact shadow disc
+    addBox(floor, cx-1.5*scale, 0.01, cz-1.5*scale, cx+1.5*scale, 0.03, cz+1.5*scale, [0.16, 0.25, 0.13, 0.45], 0, false);
+    addCylinder(floor, cx, 0.0, cz, 0.18*scale, 1.8*scale, 8, [0.38, 0.26, 0.17, 1], 2);
+    // Layered organic canopy
+    const c1 = [0.20, 0.40, 0.18, 1], c2 = [0.26, 0.48, 0.21, 1], c3 = [0.32, 0.55, 0.25, 1];
+    addBox(floor, cx-1.35*scale, 1.6*scale, cz-1.25*scale, cx+1.35*scale, 2.8*scale, cz+1.25*scale, c1, 5, false);
+    addBox(floor, cx-1.05*scale, 2.5*scale, cz-1.05*scale, cx+1.05*scale, 3.7*scale, cz+1.05*scale, c2, 5, false);
+    addBox(floor, cx-0.65*scale, 3.4*scale, cz-0.65*scale, cx+0.65*scale, 4.35*scale, cz+0.65*scale, c3, 5, false);
   }
+
+  // Detailed 3D Sedan with cabin, windows, lights, wheels & ground shadow
   function addCar(floor, cx, y0, cz, bodyCol) {
-    addBox(floor, cx-0.9, y0+0.28, cz-2.1, cx+0.9, y0+0.92, cz+2.1, bodyCol, 2, true);
-    addBox(floor, cx-0.78, y0+0.92, cz-1.15, cx+0.78, y0+1.48, cz+0.85, [0.30, 0.42, 0.52, 0.88], 1, false);
-    addBox(floor, cx-0.76, y0+1.46, cz-1.0, cx+0.76, y0+1.54, cz+0.7, bodyCol, 2, false);
-    for (const wx of [cx-0.86, cx+0.86])
-      for (const wz of [cz-1.35, cz+1.35])
-        addBox(floor, wx-0.14, y0, wz-0.34, wx+0.14, y0+0.56, wz+0.34, [0.16,0.17,0.19,1], 0, false);
+    // Ground contact shadow
+    addBox(floor, cx-1.05, y0+0.01, cz-2.3, cx+1.05, y0+0.03, cz+2.3, [0.15, 0.16, 0.18, 0.50], 0, false);
+    // Lower chassis & bumpers
+    addBox(floor, cx-0.92, y0+0.24, cz-2.18, cx+0.92, y0+0.55, cz+2.18, [0.22, 0.24, 0.27, 1], 7, false);
+    // Sculpted body (hood, doors, trunk)
+    addBox(floor, cx-0.90, y0+0.42, cz-2.15, cx+0.90, y0+0.92, cz+2.15, bodyCol, 7, true);
+    // Glass cabin
+    addBox(floor, cx-0.78, y0+0.92, cz-1.15, cx+0.78, y0+1.45, cz+0.88, [0.24, 0.36, 0.46, 0.88], 1, false);
+    // Cabin roof panel
+    addBox(floor, cx-0.76, y0+1.44, cz-0.95, cx+0.76, y0+1.53, cz+0.68, bodyCol, 7, false);
+    // Headlights (warm white) & Taillights (red)
+    addBox(floor, cx-0.82, y0+0.58, cz+2.13, cx-0.46, y0+0.76, cz+2.19, [1.0, 0.96, 0.82, 1], 4, false);
+    addBox(floor, cx+0.46, y0+0.58, cz+2.13, cx+0.82, y0+0.76, cz+2.19, [1.0, 0.96, 0.82, 1], 4, false);
+    addBox(floor, cx-0.82, y0+0.60, cz-2.19, cx-0.46, y0+0.76, cz-2.13, [0.85, 0.18, 0.16, 1], 4, false);
+    addBox(floor, cx+0.46, y0+0.60, cz-2.19, cx+0.82, y0+0.76, cz-2.13, [0.85, 0.18, 0.16, 1], 4, false);
+    // Wheels + silver alloy rims
+    for (const wx of [cx-0.88, cx+0.88]) {
+      for (const wz of [cz-1.38, cz+1.38]) {
+        addBox(floor, wx-0.14, y0, wz-0.34, wx+0.14, y0+0.58, wz+0.34, [0.14,0.15,0.17,1], 0, false);
+        addBox(floor, wx-0.16, y0+0.12, wz-0.20, wx+0.16, y0+0.46, wz+0.20, [0.76,0.79,0.82,1], 7, false);
+      }
+    }
+  }
+
+  // Garden bollard lamp (glows at night)
+  function addBollardLamp(floor, x, y0, z) {
+    addBox(floor, x-0.08, y0, z-0.08, x+0.08, y0+0.65, z+0.08, [0.22,0.24,0.28,1], 7, false);
+    addBox(floor, x-0.09, y0+0.65, z-0.09, x+0.09, y0+0.86, z+0.09, [1.0, 0.86, 0.56, 1], 4, false);
+  }
+
+  // Interior hotel bed with headboard, duvet, runner, pillows & nightstands
+  function addHotelBed(floor, bx, y0, bz, facingZ = 1, isKing = false) {
+    const hw = isKing ? 1.05 : 0.88, hd = 1.02;
+    const headZ = facingZ > 0 ? bz - hd : bz + hd;
+    // Wooden headboard panel
+    addBox(floor, bx-hw-0.45, y0, headZ - 0.07, bx+hw+0.45, y0+1.18, headZ + 0.07, C.woodTeak, 2, false);
+    // Bed frame & white mattress
+    addBox(floor, bx-hw, y0, bz-hd, bx+hw, y0+0.22, bz+hd, C.woodDark, 2, false);
+    addBox(floor, bx-hw+0.03, y0+0.22, bz-hd+0.03, bx+hw-0.03, y0+0.54, bz+hd-0.03, C.bedWhite, 0, true);
+    // Decorative bed runner at foot
+    const footZ0 = facingZ > 0 ? bz + hd - 0.65 : bz - hd + 0.15;
+    const footZ1 = facingZ > 0 ? bz + hd - 0.15 : bz - hd + 0.65;
+    addBox(floor, bx-hw+0.01, y0+0.54, footZ0, bx+hw-0.01, y0+0.59, footZ1, C.bedAccent, 0, false);
+    // Two pillows
+    const pilZ = facingZ > 0 ? bz - hd + 0.30 : bz + hd - 0.30;
+    addBox(floor, bx-hw+0.12, y0+0.54, pilZ-0.18, bx-0.06, y0+0.68, pilZ+0.18, [0.98,0.97,0.94,1], 0, false);
+    addBox(floor, bx+0.06, y0+0.54, pilZ-0.18, bx+hw-0.12, y0+0.68, pilZ+0.18, [0.98,0.97,0.94,1], 0, false);
+    // Nightstands + warm bedside lamps
+    for (const sx of [bx-hw-0.28, bx+hw+0.28]) {
+      addBox(floor, sx-0.18, y0, headZ-0.22*facingZ, sx+0.18, y0+0.46, headZ+0.22*facingZ, C.woodDark, 2, false);
+      addBox(floor, sx-0.07, y0+0.46, headZ+0.05*facingZ-0.07, sx+0.07, y0+0.66, headZ+0.05*facingZ+0.07, [1.0, 0.88, 0.60, 1], 4, false);
+    }
+  }
+
+  // Interior staircase flight
+  function addStairFlight(floor, x0, y0, z0, width, rise, run, steps, dirZ = 1) {
+    const sy = rise / steps, sz = run / steps;
+    for (let i = 0; i < steps; i++) {
+      const cz0 = z0 + i * sz * dirZ;
+      const cz1 = z0 + (i + 1) * sz * dirZ;
+      addBox(floor, x0, y0 + i * sy, Math.min(cz0, cz1), x0 + width, y0 + (i + 1) * sy, Math.max(cz0, cz1), C.floorMarble, 0, false);
+    }
+  }
+
+  // Dining table with 4 chairs
+  function addDiningSet(floor, tx, y0, tz) {
+    addBox(floor, tx-0.68, y0+0.72, tz-0.46, tx+0.68, y0+0.79, tz+0.46, C.woodDark, 2, false);
+    addBox(floor, tx-0.10, y0, tz-0.10, tx+0.10, y0+0.72, tz+0.10, C.frameDark, 7, false);
+    const chCol = [0.46, 0.34, 0.24, 1];
+    for (const dx of [-0.36, 0.36]) {
+      for (const dz of [-0.66, 0.66]) {
+        addBox(floor, tx+dx-0.18, y0+0.42, tz+dz-0.16, tx+dx+0.18, y0+0.47, tz+dz+0.16, chCol, 2, false);
+        addBox(floor, tx+dx-0.18, y0+0.47, tz+dz+(dz>0?0.12:-0.16), tx+dx+0.18, y0+0.84, tz+dz+(dz>0?0.16:-0.12), chCol, 2, false);
+        addBox(floor, tx+dx-0.15, y0, tz+dz-0.13, tx+dx+0.15, y0+0.42, tz+dz+0.13, C.frameDark, 0, false);
+      }
+    }
   }
 
   const C = {
-    wallWhite:  [0.91, 0.90, 0.87, 1],
-    wallGray:   [0.80, 0.79, 0.76, 1],
-    frameDark:  [0.21, 0.23, 0.26, 1],
-    woodTeak:   [0.74, 0.50, 0.30, 1],
-    woodDark:   [0.54, 0.35, 0.21, 1],
-    roofBrown:  [0.26, 0.18, 0.14, 1],
-    roofFascia: [0.94, 0.93, 0.90, 1],
-    glass:      [0.34, 0.52, 0.65, 0.68],
-    canopyGlass:[0.62, 0.72, 0.80, 0.50],
-    concrete:   [0.74, 0.74, 0.72, 1],
-    road:       [0.56, 0.57, 0.59, 1],
-    grass:      [0.32, 0.48, 0.24, 1],
-    floorWood:  [0.80, 0.68, 0.52, 1],
-    floorMarble:[0.90, 0.88, 0.84, 1],
-    floorTile:  [0.82, 0.85, 0.87, 1],
+    wallWhite:  [0.92, 0.91, 0.88, 1],
+    wallCream:  [0.88, 0.86, 0.82, 1],
+    wallGray:   [0.78, 0.77, 0.74, 1],
+    wallDark:   [0.36, 0.38, 0.42, 1],
+    frameDark:  [0.19, 0.21, 0.25, 1],
+    steel:      [0.32, 0.35, 0.39, 1],
+    woodTeak:   [0.74, 0.49, 0.29, 1],
+    woodDark:   [0.50, 0.32, 0.19, 1],
+    roofBrown:  [0.25, 0.17, 0.13, 1],
+    roofFascia: [0.95, 0.94, 0.91, 1],
+    glass:      [0.32, 0.50, 0.64, 0.66],
+    canopyGlass:[0.62, 0.72, 0.80, 0.48],
+    concrete:   [0.75, 0.75, 0.72, 1],
+    road:       [0.52, 0.54, 0.57, 1],
+    grass:      [0.30, 0.47, 0.22, 1],
+    floorWood:  [0.78, 0.64, 0.48, 1],
+    floorMarble:[0.91, 0.89, 0.85, 1],
+    floorTile:  [0.83, 0.85, 0.87, 1],
     bedWhite:   [0.96, 0.96, 0.95, 1],
-    bedAccent:  [0.58, 0.40, 0.28, 1],
-    sofa:       [0.30, 0.39, 0.46, 1],
-    tank:       [0.78, 0.82, 0.85, 1]
+    bedAccent:  [0.54, 0.36, 0.24, 1],
+    sofa:       [0.28, 0.37, 0.45, 1],
+    tank:       [0.78, 0.82, 0.86, 1],
+    lampWarm:   [1.0, 0.88, 0.62, 1]
   };
 
   function buildHotel() {
-    // SITE (Floor 0)
-    addBox(0, -25.5, -0.8, -22.0, 24.5, 0.0, 21.5, C.grass, 0, false);
-    addBox(0, -22.5, 0.0, -18.5, 22.0, 0.12, 18.0, C.concrete, 0, true);
-    addBox(0, gx(1)-1.5, 0.12, gz('G')-4.5, gx(10)+1.0, 0.16, gz('F'), C.road, 0, false);
-    addBox(0, gx(3), 0.12, gz('A')-0.5, gx(10)+1.5, 0.16, 19.5, C.road, 0, false);
-    addBox(0, gx(1)-0.2, 0.12, gz('G')-0.2, gx(10)+0.2, 0.60, gz('C')+0.2, C.wallGray, 0, true);
-    addBox(0, gx(1)-0.2, 0.12, gz('C'), gx(3)+0.2, 0.60, gz('A')+0.2, C.wallGray, 0, true);
-    addBox(0, gx(4)-0.2, 0.12, gz('C'), gx(6)+0.2, 0.60, gz('A')+0.2, C.wallGray, 0, true);
-    addBox(0, gx(6)+0.3, 0.16, gz('C')+0.3, gx(8)-0.3, 0.58, gz('B')-0.4, C.wallWhite, 0, true);
-    addBox(0, gx(6)+0.5, 0.56, gz('C')+0.5, gx(8)-0.5, 0.72, gz('B')-0.6, [0.26, 0.48, 0.22, 1], 0, false);
-    for (let px = gx(6)+1.1; px < gx(8)-0.8; px += 1.6) {
-      addBox(0, px-0.38, 0.72, gz('C')+1.2, px+0.38, 1.35, gz('C')+2.0, [0.24, 0.50, 0.24, 1], 0, false);
-    }
-    addCar(0, gx(7)+0.7, 0.16, (gz('A')+gz('B'))*0.5, [0.85, 0.87, 0.90, 1]);
-    addCar(0, gx(8)+0.7, 0.16, (gz('A')+gz('B'))*0.5, [0.76, 0.79, 0.83, 1]);
-    addCar(0, gx(9)+0.7, 0.16, (gz('A')+gz('B'))*0.5, [0.88, 0.89, 0.91, 1]);
-    addTree(0, -23.0, 14.0, 1.15); addTree(0, -23.2, 4.0, 1.0); addTree(0, -23.0, -10.0, 1.25);
-    addTree(0, 22.8, 12.0, 1.1);   addTree(0, 23.0, -12.0, 1.2);
-    addTree(0, -15.0, -19.5, 1.05); addTree(0, 14.0, -19.5, 1.15);
-
-    function addWindowWallZ(floor, x0, x1, y0, y1, z, panes = 3) {
+    function addWindowWallZ(floor, x0, x1, y0, y1, z, panes = 3, withTransom = true) {
       const th = 0.14;
-      addBox(floor, x0, y0, z-th/2, x1, y0+0.10, z+th/2, C.frameDark, 0, false);
-      addBox(floor, x0, y1-0.10, z-th/2, x1, y1, z+th/2, C.frameDark, 0, false);
+      addBox(floor, x0, y0, z-th/2, x1, y0+0.09, z+th/2, C.frameDark, 7, false);
+      addBox(floor, x0, y1-0.09, z-th/2, x1, y1, z+th/2, C.frameDark, 7, false);
+      if (withTransom && (y1 - y0) > 2.2) {
+        addBox(floor, x0, y1-0.65, z-th/2, x1, y1-0.57, z+th/2, C.frameDark, 7, false);
+      }
       for (let i = 0; i <= panes; i++) {
         const mx = x0 + (x1 - x0) * (i / panes);
-        addBox(floor, mx-0.05, y0, z-th/2, mx+0.05, y1, z+th/2, C.frameDark, 0, false);
+        addBox(floor, mx-0.045, y0, z-th/2, mx+0.045, y1, z+th/2, C.frameDark, 7, false);
       }
-      addBox(floor, x0+0.05, y0+0.10, z-0.03, x1-0.05, y1-0.10, z+0.03, C.glass, 1, false);
+      addBox(floor, x0+0.05, y0+0.09, z-0.025, x1-0.05, y1-0.09, z+0.025, C.glass, 1, false);
     }
     function addWindowWallX(floor, z0, z1, y0, y1, x, panes = 2) {
       const th = 0.14;
-      addBox(floor, x-th/2, y0, z0, x+th/2, y0+0.10, z1, C.frameDark, 0, false);
-      addBox(floor, x-th/2, y1-0.10, z0, x+th/2, y1, z1, C.frameDark, 0, false);
+      addBox(floor, x-th/2, y0, z0, x+th/2, y0+0.09, z1, C.frameDark, 7, false);
+      addBox(floor, x-th/2, y1-0.09, z0, x+th/2, y1, z1, C.frameDark, 7, false);
       for (let i = 0; i <= panes; i++) {
         const mz = z0 + (z1 - z0) * (i / panes);
-        addBox(floor, x-th/2, y0, mz-0.05, x+th/2, y1, mz+0.05, C.frameDark, 0, false);
+        addBox(floor, x-th/2, y0, mz-0.045, x+th/2, y1, mz+0.045, C.frameDark, 7, false);
       }
-      addBox(floor, x-0.03, y0+0.10, z0+0.05, x+0.03, y1-0.10, z1-0.05, C.glass, 1, false);
+      addBox(floor, x-0.025, y0+0.09, z0+0.05, x+0.025, y1-0.09, z1-0.05, C.glass, 1, false);
+    }
+    function addWallWithDoorZ(floor, x0, x1, y0, y1, z, doorCenterX, doorW = 1.0, doorH = 2.15, col = C.wallWhite) {
+      const d0 = doorCenterX - doorW/2, d1 = doorCenterX + doorW/2;
+      if (d0 > x0 + 0.05) addBox(floor, x0, y0, z-0.08, d0, y1, z+0.08, col, 0, false);
+      if (d1 < x1 - 0.05) addBox(floor, d1, y0, z-0.08, x1, y1, z+0.08, col, 0, false);
+      addBox(floor, d0, y0+doorH, z-0.08, d1, y1, z+0.08, col, 0, false);
+      // Door frame
+      addBox(floor, d0-0.04, y0, z-0.09, d0+0.04, y0+doorH, z+0.09, C.woodDark, 2, false);
+      addBox(floor, d1-0.04, y0, z-0.09, d1+0.04, y0+doorH, z+0.09, C.woodDark, 2, false);
+      addBox(floor, d0, y0+doorH-0.04, z-0.09, d1, y0+doorH+0.04, z+0.09, C.woodDark, 2, false);
     }
 
-    // FLOOR 1 (+0.60 to +4.10)
+    // ==================== FLOOR 0: SITE, LANDSCAPE, CURBS, CARS & LIGHTING ====================
+    addBox(0, -26.5, -0.8, -23.0, 25.5, 0.0, 22.5, C.grass, 5, false);
+    // Perimeter concrete curb & apron
+    addBox(0, -22.6, 0.0, -18.8, 22.2, 0.14, 18.4, C.concrete, 6, true);
+    // Rear drop-off road & Front driveway/parking apron
+    addBox(0, gx(1)-1.8, 0.14, gz('G')-4.8, gx(10)+1.2, 0.18, gz('F'), C.road, 6, false);
+    addBox(0, gx(3)-0.4, 0.14, gz('A')-0.5, gx(10)+1.6, 0.18, 20.5, C.road, 6, false);
+    // White parking stall lines under carport
+    for (let px of [gx(6)+1.8, gx(7)+1.8, gx(8)+1.8, gx(9)+1.8]) {
+      addBox(0, px-0.05, 0.18, gz('B')+0.5, px+0.05, 0.20, gz('A')-0.3, [0.95,0.95,0.92,1], 0, false);
+    }
+    // Building stepped foundation plinth (+0.14 to +0.60)
+    addBox(0, gx(1)-0.25, 0.14, gz('G')-0.25, gx(10)+0.25, 0.60, gz('C')+0.25, C.wallGray, 0, true);
+    addBox(0, gx(1)-0.25, 0.14, gz('C'), gx(3)+0.25, 0.60, gz('A')+0.25, C.wallGray, 0, true);
+    addBox(0, gx(4)-0.25, 0.14, gz('C'), gx(6)+0.25, 0.60, gz('A')+0.25, C.wallGray, 0, true);
+    // Front Planter Box + Manicured Tropical Shrubs (Grid 6-8, Row B-C)
+    addBox(0, gx(6)+0.25, 0.18, gz('C')+0.25, gx(8)-0.25, 0.62, gz('B')-0.35, C.wallWhite, 0, true);
+    addBox(0, gx(6)+0.45, 0.58, gz('C')+0.45, gx(8)-0.45, 0.72, gz('B')-0.55, [0.24,0.44,0.20,1], 5, false);
+    for (let px = gx(6)+0.95; px < gx(8)-0.6; px += 1.35) {
+      addBox(0, px-0.42, 0.72, gz('C')+0.9, px+0.42, 1.38, gz('C')+1.9, [0.22,0.48,0.22,1], 5, false);
+      addBox(0, px-0.28, 1.25, gz('C')+1.1, px+0.28, 1.62, gz('C')+1.7, [0.30,0.56,0.26,1], 5, false);
+    }
+    // Bollard pathway lamps along front walkway
+    for (let lx of [gx(1)-0.8, gx(3)+0.4, gx(4)-0.4, gx(6)+0.1, gx(8)+0.1, gx(10)+0.8]) {
+      addBollardLamp(0, lx, 0.14, gz('A')+1.2);
+    }
+    // 3 Detailed Cars under front carport (matching A-16)
+    addCar(0, gx(7)+0.55, 0.18, (gz('A')+gz('B'))*0.5, [0.88, 0.90, 0.93, 1]);
+    addCar(0, gx(8)+0.55, 0.18, (gz('A')+gz('B'))*0.5, [0.68, 0.72, 0.77, 1]);
+    addCar(0, gx(9)+0.55, 0.18, (gz('A')+gz('B'))*0.5, [0.92, 0.93, 0.95, 1]);
+    // Perimeter trees
+    addTree(0, -23.5, 14.5, 1.2); addTree(0, -23.8, 3.5, 1.05); addTree(0, -23.5, -10.5, 1.3);
+    addTree(0, 23.2, 13.0, 1.15); addTree(0, 23.4, -12.0, 1.25);
+    addTree(0, -15.5, -20.0, 1.1); addTree(0, 14.5, -20.0, 1.2);
+
+    // ==================== FLOOR 1 (+0.60 to +4.10) ====================
     const y1 = 0.60, y1t = 4.10;
-    addBox(1, gx(1), y1-0.15, gz('F'), gx(3), y1, gz('A'), C.floorWood, 0, true);
-    addBox(1, gx(3), y1-0.15, gz('F'), gx(10), y1, gz('C'), C.floorMarble, 0, true);
-    addBox(1, gx(4), y1-0.15, gz('C'), gx(6), y1, gz('A'), C.floorMarble, 0, true);
-    for (let s = 0; s < 3; s++) {
-      addBox(1, gx(4)+1.2, 0.16+s*0.14, gz('A')+0.2+(2-s)*0.35, gx(6)-1.2, 0.30+s*0.14, gz('A')+0.55+(2-s)*0.35, C.concrete, 0, true);
-    }
-    // Restaurant Pavilion
-    addBox(1, gx(1), y1, gz('A')-0.2, gx(3), y1+0.6, gz('A'), C.wallWhite, 0, true);
-    addWindowWallZ(1, gx(1)+0.4, gx(2)-0.3, y1+0.6, y1t-0.35, gz('A')-0.08, 3);
-    addWindowWallZ(1, gx(2)+0.3, gx(3)-0.4, y1+0.6, y1t-0.35, gz('A')-0.08, 3);
-    addBox(1, gx(1), y1t-0.35, gz('A')-0.25, gx(3), y1t, gz('A')+0.05, C.wallWhite, 0, true);
-    addBox(1, gx(1), y1, gz('C'), gx(1)+0.22, y1+0.6, gz('A'), C.wallWhite, 0, true);
-    addWindowWallX(1, gz('B')+0.4, gz('A')-0.4, y1+0.6, y1t-0.35, gx(1)+0.1, 2);
-    addWindowWallX(1, gz('C')+0.4, gz('B')-0.4, y1+0.6, y1t-0.35, gx(1)+0.1, 2);
-    addBox(1, gx(1), y1t-0.35, gz('C'), gx(1)+0.25, y1t, gz('A'), C.wallWhite, 0, true);
-    addBox(1, gx(3)-0.2, y1, gz('C'), gx(3), y1t, gz('B'), C.wallWhite, 0, true);
-    addWindowWallX(1, gz('B')+0.3, gz('A')-0.3, y1+0.1, y1t-0.35, gx(3)-0.1, 2);
-    for (let tx of [gx(1)+1.8, gx(2)+1.4])
-      for (let tz of [gz('A')-1.8, gz('A')-4.5, gz('B')-1.8, gz('B')-4.5]) {
-        addBox(1, tx-0.65, y1+0.70, tz-0.45, tx+0.65, y1+0.78, tz+0.45, C.woodDark, 2, false);
-        addBox(1, tx-0.12, y1, tz-0.12, tx+0.12, y1+0.70, tz+0.12, C.frameDark, 0, false);
-      }
-    addBox(1, gx(3)-1.4, y1, gz('C')+0.8, gx(3)-0.4, y1+1.05, gz('B')-0.5, C.woodTeak, 2, true);
-    addHipRoof(1, gx(1), gz('C'), gx(3), gz('A'), y1t, y1t+2.55, 0.75, C.roofBrown, C.roofFascia);
+    addBox(1, gx(1), y1-0.16, gz('F'), gx(3), y1, gz('A'), C.floorWood, 2, true);
+    addBox(1, gx(3), y1-0.16, gz('F'), gx(10), y1, gz('C'), C.floorMarble, 0, true);
+    addBox(1, gx(4), y1-0.16, gz('C'), gx(6), y1, gz('A'), C.floorMarble, 0, true);
 
-    // Kitchen & Restrooms
+    // Grand Front Entrance Steps & Accessible Ramp (Ramp 1 per A-16 & A-33!)
+    for (let s = 0; s < 3; s++) {
+      addBox(1, gx(4)+0.8, 0.18+s*0.14, gz('A')+0.2+(2-s)*0.36, gx(6)-0.8, 0.32+s*0.14, gz('A')+0.56+(2-s)*0.36, C.floorMarble, 0, true);
+    }
+    // Accessible ramp alongside entrance (Grid 5.8-6.4, Row A-B) with stainless handrails
+    for (let r = 0; r < 6; r++) {
+      const rz0 = gz('A') - r * 0.72, rz1 = rz0 - 0.72;
+      addBox(1, gx(6)+0.05, 0.18, rz1, gx(6)+1.15, 0.24 + r*0.06, rz0, C.concrete, 0, false);
+    }
+    addBox(1, gx(6)+0.08, 0.95, gz('B')+0.8, gx(6)+0.14, 1.02, gz('A')+0.1, C.steel, 7, false);
+    addBox(1, gx(6)+1.08, 0.95, gz('B')+0.8, gx(6)+1.14, 1.02, gz('A')+0.1, C.steel, 7, false);
+    for (let pz = gz('B')+1.0; pz <= gz('A'); pz += 1.1) {
+      addBox(1, gx(6)+0.09, 0.35, pz-0.025, gx(6)+0.13, 0.98, pz+0.025, C.steel, 7, false);
+      addBox(1, gx(6)+1.09, 0.35, pz-0.025, gx(6)+1.13, 0.98, pz+0.025, C.steel, 7, false);
+    }
+
+    // 1. Left Restaurant Pavilion (Grid 1-3, Row A-C)
+    addBox(1, gx(1), y1, gz('A')-0.22, gx(3), y1+0.62, gz('A'), C.wallWhite, 0, true);
+    addWindowWallZ(1, gx(1)+0.45, gx(2)-0.32, y1+0.62, y1t-0.38, gz('A')-0.09, 3);
+    addWindowWallZ(1, gx(2)+0.32, gx(3)-0.45, y1+0.62, y1t-0.38, gz('A')-0.09, 3);
+    // Structural pilasters on restaurant front
+    for (let px of [gx(1), gx(2), gx(3)]) addBox(1, px-0.22, y1, gz('A')-0.26, px+0.22, y1t, gz('A')+0.08, C.wallWhite, 0, true);
+    addBox(1, gx(1)-0.08, y1t-0.38, gz('A')-0.28, gx(3)+0.08, y1t, gz('A')+0.08, C.wallWhite, 0, true);
+    // Left wall (Grid 1)
+    addBox(1, gx(1), y1, gz('C'), gx(1)+0.22, y1+0.62, gz('A'), C.wallWhite, 0, true);
+    addWindowWallX(1, gz('B')+0.45, gz('A')-0.45, y1+0.62, y1t-0.38, gx(1)+0.1, 2);
+    addWindowWallX(1, gz('C')+0.45, gz('B')-0.45, y1+0.62, y1t-0.38, gx(1)+0.1, 2);
+    addBox(1, gx(1)-0.06, y1t-0.38, gz('C'), gx(1)+0.25, y1t, gz('A'), C.wallWhite, 0, true);
+    // Right wall of restaurant (Grid 3)
+    addBox(1, gx(3)-0.22, y1, gz('C'), gx(3), y1t, gz('B'), C.wallWhite, 0, true);
+    addWindowWallX(1, gz('B')+0.3, gz('A')-0.3, y1+0.08, y1t-0.38, gx(3)-0.1, 2);
+    // 6 Dining Sets + Warm Counter Bar + Pendant Lights
+    for (let tx of [gx(1)+2.0, gx(2)+1.6])
+      for (let tz of [gz('A')-2.0, gz('A')-5.2, gz('B')-2.6]) {
+        addDiningSet(1, tx, y1, tz);
+        addBox(1, tx-0.16, y1t-0.85, tz-0.16, tx+0.16, y1t-0.65, tz+0.16, C.lampWarm, 4, false);
+      }
+    addBox(1, gx(3)-1.45, y1, gz('C')+0.7, gx(3)-0.38, y1+1.06, gz('B')-0.5, C.woodTeak, 2, true);
+    addBox(1, gx(3)-1.50, y1+1.06, gz('C')+0.65, gx(3)-0.35, y1+1.12, gz('B')-0.45, C.floorMarble, 0, false);
+    addHipRoof(1, gx(1), gz('C'), gx(3), gz('A'), y1t, y1t+2.65, 0.85, C.roofBrown, C.roofFascia);
+
+    // 2. Kitchen, Food Prep & Restrooms (Grid 1-4, Row C-F)
     addBox(1, gx(1), y1, gz('F'), gx(1)+0.24, y1t, gz('C'), C.wallWhite, 0, true);
     addBox(1, gx(1), y1, gz('F'), gx(4), y1t, gz('F')+0.24, C.wallWhite, 0, true);
-    addBox(1, gx(1), y1, gz('C')-0.18, gx(3), y1t, gz('C'), C.wallGray, 0, true);
+    addWallWithDoorZ(1, gx(1)+0.24, gx(3)-0.22, y1, y1t, gz('C')-0.1, gx(2), 1.4, 2.2, C.wallGray);
     addBox(1, gx(2), y1, gz('F'), gx(2)+0.18, y1t, gz('D'), C.wallGray, 0, false);
     addBox(1, gx(3), y1, gz('F'), gx(3)+0.18, y1t, gz('C'), C.wallGray, 0, false);
-    addBox(1, gx(1)+0.35, y1, gz('E')+0.3, gx(1)+1.15, y1+0.9, gz('D')-0.4, [0.75,0.78,0.80,1], 2, false);
-    addBox(1, gx(1)+0.35, y1, gz('D')+0.3, gx(2)-0.4, y1+0.9, gz('D')+1.1, [0.75,0.78,0.80,1], 2, false);
+    // Stainless steel kitchen prep tables & range hood
+    addBox(1, gx(1)+0.4, y1, gz('E')+0.3, gx(1)+1.2, y1+0.92, gz('D')-0.4, [0.76,0.79,0.82,1], 7, false);
+    addBox(1, gx(1)+0.4, y1+2.15, gz('E')+0.4, gx(1)+1.3, y1+2.75, gz('D')-0.5, [0.70,0.73,0.77,1], 7, false);
+    addBox(1, gx(1)+2.1, y1, gz('E')+0.8, gx(1)+3.6, y1+0.92, gz('D')-1.2, [0.76,0.79,0.82,1], 7, false);
 
-    // Lobby, Reception & Lounge
-    addWindowWallZ(1, gx(4)+0.2, gx(6)-0.2, y1, y1t-0.25, gz('B'), 4);
-    addBox(1, gx(4), y1t-0.28, gz('B')-0.2, gx(6), y1t, gz('B')+0.2, C.wallWhite, 0, true);
-    addBox(1, gx(3)+0.1, y1, gz('B')-0.15, gx(4), y1t, gz('B')+0.15, C.woodTeak, 2, true);
-    addWindowWallZ(1, gx(6)+0.2, gx(8)-0.2, y1, y1t-0.25, gz('C'), 4);
-    addBox(1, gx(4)+0.2, y1, gz('D')-0.15, gx(6)-0.2, y1t, gz('D')+0.15, C.woodTeak, 2, true);
-    addBox(1, gx(4)+1.2, y1, gz('D')+1.6, gx(6)-1.0, y1+1.05, gz('D')+2.4, C.woodDark, 2, true);
-    addBox(1, gx(6)+1.0, y1, gz('C')-2.2, gx(7)+1.8, y1+0.78, gz('C')-1.2, C.sofa, 0, true);
-    addBox(1, gx(6)+1.4, y1, gz('C')-3.4, gx(7)+1.4, y1+0.42, gz('C')-2.6, C.woodDark, 2, false);
+    // 3. Grand Double-Height Lobby, Reception & Lounge (Grid 4-10, Row B-F)
+    addWindowWallZ(1, gx(4)+0.25, gx(6)-0.25, y1, y1t-0.25, gz('B'), 4);
+    addBox(1, gx(4), y1t-0.28, gz('B')-0.22, gx(6), y1t, gz('B')+0.22, C.wallWhite, 0, true);
+    // Warm ribbed teak wood accent wall beside entrance (Grid 3-4, Row B)
+    addBox(1, gx(3)+0.08, y1, gz('B')-0.16, gx(4), y1t, gz('B')+0.16, C.woodTeak, 2, true);
+    addWindowWallZ(1, gx(6)+0.25, gx(8)-0.25, y1, y1t-0.25, gz('C'), 4);
+    // Reception Feature Wall (ribbed teak + backlit gold emblem) & Reception Counter
+    addBox(1, gx(4)+0.2, y1, gz('D')-0.16, gx(6)-0.2, y1t, gz('D')+0.16, C.woodTeak, 2, true);
+    addBox(1, gx(5)-1.2, y1+2.25, gz('D')+0.16, gx(5)+1.2, y1+2.85, gz('D')+0.24, C.lampWarm, 4, false);
+    addBox(1, gx(4)+1.1, y1, gz('D')+1.55, gx(6)-0.9, y1+1.06, gz('D')+2.40, C.woodDark, 2, true);
+    addBox(1, gx(4)+1.02, y1+1.06, gz('D')+1.48, gx(6)-0.82, y1+1.14, gz('D')+2.48, C.floorMarble, 0, false);
+    // Lounge Sofa Set + Rug + Coffee Table (Grid 6-8, Row C-D)
+    addBox(1, gx(6)+0.8, y1+0.01, gz('C')-4.2, gx(8)-0.6, y1+0.04, gz('C')-0.8, [0.58,0.54,0.48,1], 0, false);
+    addBox(1, gx(6)+1.1, y1, gz('C')-2.1, gx(7)+1.9, y1+0.42, gz('C')-1.15, C.sofa, 0, true);
+    addBox(1, gx(6)+1.1, y1+0.42, gz('C')-1.45, gx(7)+1.9, y1+0.84, gz('C')-1.15, C.sofa, 0, false);
+    addBox(1, gx(6)+1.5, y1, gz('C')-3.4, gx(7)+1.5, y1+0.42, gz('C')-2.55, C.woodDark, 2, true);
+    // Rear Classroom & Corridor wall (Grid 4-8, Row F)
     addBox(1, gx(4), y1, gz('F'), gx(8), y1t, gz('F')+0.24, C.wallWhite, 0, true);
-    addWindowWallZ(1, gx(4)+0.5, gx(7)+3.5, y1+1.1, y1t-0.6, gz('F')+0.12, 6);
+    addWindowWallZ(1, gx(4)+0.5, gx(7)+3.5, y1+1.1, y1t-0.55, gz('F')+0.12, 6);
+    // Right Corner Wing (Grid 8-10, Row C-F): Lift Lobby + Stairwell ST03
     addBox(1, gx(10)-0.24, y1, gz('F'), gx(10), y1t, gz('C'), C.wallWhite, 0, true);
     addWindowWallZ(1, gx(8)+0.3, gx(10)-0.3, y1, y1t-0.25, gz('C'), 3);
     addBox(1, gx(9)+1.3, y1, gz('E'), gx(10)+0.6, y1t, gz('D')-1.2, C.wallWhite, 0, true);
+    // Lift metallic doors
+    addBox(1, gx(9)+1.24, y1, gz('E')+0.6, gx(9)+1.32, y1+2.2, gz('E')+1.8, C.steel, 7, false);
     addBox(1, gx(8), y1, gz('F'), gx(9)+1.0, y1t, gz('F')+0.24, C.wallWhite, 0, true);
+    addStairFlight(1, gx(8)+0.4, y1, gz('E')+0.3, 1.35, 3.5, 4.2, 14, -1);
 
-    // Front Steel Canopy
-    const yc = 3.65;
-    addBox(1, gx(3)-1.2, yc, gz('B')+0.1, gx(10)+0.4, yc+0.26, gz('A')+0.5, C.frameDark, 0, true);
-    addBox(1, gx(3)-1.0, yc+0.24, gz('B')+0.3, gx(10)+0.2, yc+0.30, gz('A')+0.3, C.canopyGlass, 1, false);
-    for (let cx of [gx(3)-1.0, gx(4), gx(6), gx(8), gx(10)+0.2])
-      addBox(1, cx-0.14, 0.16, gz('A')+0.15, cx+0.14, yc, gz('A')+0.43, C.frameDark, 0, true);
-    for (let rx = gx(3); rx <= gx(10); rx += 2.0)
-      addBox(1, rx-0.05, yc+0.05, gz('B')+0.2, rx+0.05, yc+0.22, gz('A')+0.4, C.frameDark, 0, false);
+    // 4. Front Steel Space-Truss Canopy & Carport (Grid 2.5 - 9.8, Row A-B, matching A-16!)
+    const yc = 3.55;
+    // Top & bottom chords of front fascia truss
+    addBox(1, gx(3)-1.2, yc+0.48, gz('A')+0.38, gx(10)+0.4, yc+0.60, gz('A')+0.54, C.frameDark, 7, true);
+    addBox(1, gx(3)-1.2, yc,      gz('A')+0.38, gx(10)+0.4, yc+0.12, gz('A')+0.54, C.frameDark, 7, true);
+    // Truss vertical posts & web struts along front fascia
+    for (let tx = gx(3)-1.0; tx <= gx(10)+0.3; tx += 1.45) {
+      addBox(1, tx-0.04, yc+0.10, gz('A')+0.41, tx+0.04, yc+0.50, gz('A')+0.51, C.frameDark, 7, false);
+    }
+    // Perimeter side beams & translucent skylight roof
+    addBox(1, gx(3)-1.2, yc+0.42, gz('B')+0.1, gx(10)+0.4, yc+0.56, gz('B')+0.26, C.frameDark, 7, true);
+    addBox(1, gx(3)-1.0, yc+0.54, gz('B')+0.2, gx(10)+0.2, yc+0.60, gz('A')+0.42, C.canopyGlass, 1, false);
+    // Steel columns with concrete pedestals along Row A
+    for (let cx of [gx(3)-1.0, gx(4), gx(6), gx(8), gx(10)+0.2]) {
+      addBox(1, cx-0.24, 0.16, gz('A')+0.08, cx+0.24, 0.65, gz('A')+0.52, C.wallGray, 0, true);
+      addBox(1, cx-0.13, 0.65, gz('A')+0.18, cx+0.13, yc+0.50, gz('A')+0.44, C.frameDark, 7, true);
+    }
+    // Canopy roof purlins & under-canopy warm downlights
+    for (let rx = gx(3); rx <= gx(10); rx += 1.8) {
+      addBox(1, rx-0.04, yc+0.42, gz('B')+0.2, rx+0.04, yc+0.54, gz('A')+0.42, C.frameDark, 7, false);
+    }
+    for (let lx of [gx(4)+1.5, gx(5)+1.5, gx(7)+0.5, gx(8)+0.5, gx(9)+0.5]) {
+      addBox(1, lx-0.18, yc+0.36, (gz('A')+gz('B'))*0.5-0.18, lx+0.18, yc+0.42, (gz('A')+gz('B'))*0.5+0.18, C.lampWarm, 4, false);
+    }
 
-    // Rear Pump/Tank House
+    // 5. Rear Pump/Water Tank Shed (Grid 4-6, behind Row G)
     addBox(1, gx(4), 0.16, gz('G')-4.2, gx(6), 3.1, gz('G')-0.2, C.wallGray, 0, true);
-    addBox(1, gx(4)-0.4, 3.05, gz('G')-4.6, gx(6)+0.4, 3.25, gz('G')+0.2, C.frameDark, 0, true);
-    for (let tx of [gx(4)+1.6, gx(5)+0.2, gx(5)+2.6]) addCylinder(1, tx, 0.2, gz('G')-2.2, 0.65, 2.5, 10, C.tank, 2);
+    addBox(1, gx(4)-0.4, 3.05, gz('G')-4.6, gx(6)+0.4, 3.28, gz('G')+0.2, C.frameDark, 7, true);
+    for (let tx of [gx(4)+1.5, gx(5)+0.1, gx(5)+2.5]) {
+      for (let tz of [gz('G')-1.4, gz('G')-3.0]) addCylinder(1, tx, 0.2, tz, 0.60, 2.55, 10, C.tank, 7);
+    }
 
-    // FLOOR 2 (+4.10 to +7.60)
+    // ==================== FLOOR 2 (+4.10 to +7.60) ====================
     const y2 = 4.10, y2t = 7.60;
-    addBox(2, gx(1), y2-0.18, gz('G'), gx(4), y2, gz('C'), C.floorWood, 0, true);
+    // Left Seminar Hall Wing (Grid 1-4, Row C-G)
+    addBox(2, gx(1), y2-0.20, gz('G'), gx(4), y2, gz('C'), C.floorWood, 2, true);
     addBox(2, gx(1), y2, gz('G'), gx(1)+0.24, y2t, gz('C'), C.wallWhite, 0, true);
     addBox(2, gx(1), y2, gz('G'), gx(3), y2t, gz('G')+0.24, C.wallWhite, 0, true);
     addBox(2, gx(1), y2, gz('C')-0.24, gx(3), y2t, gz('C'), C.wallWhite, 0, true);
     addBox(2, gx(3)-0.22, y2, gz('G'), gx(3), y2t, gz('C'), C.wallWhite, 0, true);
-    addWindowWallX(2, gz('D')+0.6, gz('C')-0.6, y2+0.9, y2t-0.5, gx(1)+0.1, 2);
-    addWindowWallX(2, gz('E')+0.6, gz('D')-0.6, y2+0.9, y2t-0.5, gx(1)+0.1, 2);
-    addBox(2, gx(1)+0.4, y2, gz('G')+0.3, gx(3)-0.4, y2+0.65, gz('F')-0.5, C.woodTeak, 2, true);
-    addHipRoof(2, gx(1), gz('G'), gx(3)+0.2, gz('C'), y2t, y2t+2.85, 0.85, C.roofBrown, C.roofFascia);
+    addWindowWallX(2, gz('D')+0.5, gz('C')-0.5, y2+0.85, y2t-0.45, gx(1)+0.1, 2);
+    addWindowWallX(2, gz('E')+0.5, gz('D')-0.5, y2+0.85, y2t-0.45, gx(1)+0.1, 2);
+    // Stage, Podium & Seminar Seating Rows
+    addBox(2, gx(1)+0.35, y2, gz('G')+0.3, gx(3)-0.35, y2+0.68, gz('F')-0.5, C.woodTeak, 2, true);
+    addBox(2, gx(2)-0.35, y2+0.68, gz('F')-1.3, gx(2)+0.35, y2+1.82, gz('F')-0.8, C.woodDark, 2, false);
+    for (let row = 0; row < 4; row++) {
+      const rz = gz('E') + 1.2 + row * 2.1;
+      addBox(2, gx(1)+1.2, y2+0.70, rz-0.32, gx(2)-0.6, y2+0.77, rz+0.32, C.woodDark, 2, false);
+      addBox(2, gx(2)+0.6, y2+0.70, rz-0.32, gx(3)-1.2, y2+0.77, rz+0.32, C.woodDark, 2, false);
+    }
+    // Side Balcony Corridor Railings (Grid 3-4)
+    addBox(2, gx(3)+0.1, y2+0.96, gz('C')-0.1, gx(4)-0.1, y2+1.04, gz('C')+0.05, C.steel, 7, false);
+    addHipRoof(2, gx(1), gz('G'), gx(3)+0.25, gz('C'), y2t, y2t+2.90, 0.90, C.roofBrown, C.roofFascia);
 
-    addWindowWallZ(2, gx(4)+0.35, gx(6)-0.35, y2, y2t-0.3, gz('B'), 4);
-    addWindowWallZ(2, gx(6)+0.35, gx(8)-0.35, y2, y2t-0.3, gz('C'), 4);
-    addBox(2, gx(4), y2t-0.3, gz('B')-0.2, gx(6), y2t, gz('B')+0.2, C.wallWhite, 0, true);
-    addBox(2, gx(6), y2t-0.3, gz('C')-0.2, gx(8), y2t, gz('C')+0.2, C.wallWhite, 0, true);
-    addHipRoof(2, gx(4), gz('D'), gx(6), gz('B'), y2t, y2t+2.25, 0.75, C.roofBrown, C.roofFascia);
-    addHipRoof(2, gx(6), gz('D'), gx(8), gz('C'), y2t, y2t+2.10, 0.70, C.roofBrown, C.roofFascia);
+    // Central Double-Height Lobby Curtain Wall & Layered Hip Roofs
+    addWindowWallZ(2, gx(4)+0.32, gx(6)-0.32, y2, y2t-0.30, gz('B'), 4);
+    addWindowWallZ(2, gx(6)+0.32, gx(8)-0.32, y2, y2t-0.30, gz('C'), 4);
+    for (let px of [gx(4), gx(6), gx(8)]) addBox(2, px-0.22, y2, gz('C')-0.22, px+0.22, y2t, gz('C')+0.22, C.wallWhite, 0, true);
+    addBox(2, gx(4)-0.1, y2t-0.32, gz('B')-0.24, gx(6)+0.1, y2t, gz('B')+0.24, C.wallWhite, 0, true);
+    addBox(2, gx(6)-0.1, y2t-0.32, gz('C')-0.24, gx(8)+0.1, y2t, gz('C')+0.24, C.wallWhite, 0, true);
+    addHipRoof(2, gx(4), gz('D'), gx(6), gz('B'), y2t, y2t+2.30, 0.80, C.roofBrown, C.roofFascia);
+    addHipRoof(2, gx(6), gz('D'), gx(8), gz('C'), y2t, y2t+2.15, 0.75, C.roofBrown, C.roofFascia);
 
-    addBox(2, gx(4), y2-0.18, gz('G'), gx(10), y2, gz('D'), C.floorTile, 0, true);
-    addBox(2, gx(8), y2-0.18, gz('D'), gx(10), y2, gz('C'), C.floorTile, 0, true);
+    // Main Tower Floor 2: Classrooms 2/1-2/5 + Teacher Room
+    addBox(2, gx(4), y2-0.20, gz('G'), gx(10), y2, gz('D'), C.floorTile, 0, true);
+    addBox(2, gx(8), y2-0.20, gz('D'), gx(10), y2, gz('C'), C.floorTile, 0, true);
     addBox(2, gx(4), y2, gz('G'), gx(10), y2t, gz('G')+0.24, C.wallWhite, 0, true);
     addWindowWallZ(2, gx(4)+0.4, gx(10)-0.4, y2+1.0, y2t-0.5, gz('G')+0.1, 10);
     addBox(2, gx(4), y2, gz('G'), gx(4)+0.24, y2t, gz('D'), C.wallWhite, 0, true);
     addBox(2, gx(10)-0.24, y2, gz('G'), gx(10), y2t, gz('C'), C.wallWhite, 0, true);
     for (let px of [gx(6), gx(8)]) addBox(2, px-0.08, y2, gz('G')+0.24, px+0.08, y2t-0.1, gz('F'), C.wallGray, 0, false);
     addBox(2, gx(6)-0.08, y2, gz('E'), gx(6)+0.08, y2t-0.1, gz('D'), C.wallGray, 0, false);
-    addBox(2, gx(4)+0.24, y2, gz('F')-0.1, gx(10)-0.24, y2t-0.1, gz('F')+0.1, C.wallGray, 0, false);
-    addBox(2, gx(4)+0.24, y2, gz('E')-0.1, gx(8), y2t-0.1, gz('E')+0.1, C.wallGray, 0, false);
+    addWallWithDoorZ(2, gx(4)+0.24, gx(10)-0.24, y2, y2t-0.1, gz('F'), gx(5), 1.2, 2.2, C.wallCream);
+    addWallWithDoorZ(2, gx(4)+0.24, gx(8), y2, y2t-0.1, gz('E'), gx(7), 1.2, 2.2, C.wallCream);
     addWindowWallZ(2, gx(8)+0.3, gx(10)-0.3, y2+0.15, y2t-0.25, gz('C'), 3);
     addBox(2, gx(9)+1.3, y2, gz('E'), gx(10)+0.6, y2t, gz('D')-1.2, C.wallWhite, 0, true);
+    addStairFlight(2, gx(8)+0.4, y2, gz('E')+0.3, 1.35, 3.5, 4.2, 14, -1);
 
-    // FLOOR 3 (+7.60 to +11.10)
+    // ==================== FLOOR 3 (+7.60 to +11.10) — CLASSROOMS 3/1 - 3/6 ====================
     const y3 = 7.60, y3t = 11.10;
-    addBox(3, gx(4), y3-0.18, gz('G'), gx(10), y3, gz('D'), C.floorTile, 0, true);
-    addBox(3, gx(8), y3-0.18, gz('D'), gx(10), y3, gz('C'), C.floorTile, 0, true);
+    addBox(3, gx(4)-0.12, y3-0.22, gz('G')-0.1, gx(10)+0.12, y3, gz('D')+0.12, C.floorTile, 0, true);
+    addBox(3, gx(8)-0.12, y3-0.22, gz('D'), gx(10)+0.12, y3, gz('C')+0.12, C.floorTile, 0, true);
     addBox(3, gx(4), y3, gz('G'), gx(10), y3t, gz('G')+0.24, C.wallWhite, 0, true);
     addWindowWallZ(3, gx(4)+0.4, gx(10)-0.4, y3+1.0, y3t-0.5, gz('G')+0.1, 10);
     addBox(3, gx(4), y3, gz('G'), gx(4)+0.24, y3t, gz('D'), C.wallWhite, 0, true);
     addBox(3, gx(10)-0.24, y3, gz('G'), gx(10), y3t, gz('C'), C.wallWhite, 0, true);
     addBox(3, gx(4), y3, gz('D')-0.24, gx(8), y3t, gz('D'), C.wallWhite, 0, true);
     addWindowWallZ(3, gx(4)+0.6, gx(8)-0.6, y3+1.0, y3t-0.5, gz('D')-0.1, 6);
-    addBox(3, gx(4)+1.0, y3, gz('D')-0.05, gx(5)+1.5, y3t, gz('D')+0.18, C.woodTeak, 2, true);
-    addBox(3, gx(6)+1.0, y3, gz('D')-0.05, gx(7)+1.5, y3t, gz('D')+0.18, C.woodTeak, 2, true);
+    // Signature vertical ribbed teak facade accents + dark shadow reveal
+    addBox(3, gx(4)+0.95, y3, gz('D')-0.04, gx(5)+1.55, y3t, gz('D')+0.22, C.woodTeak, 2, true);
+    addBox(3, gx(6)+0.95, y3, gz('D')-0.04, gx(7)+1.55, y3t, gz('D')+0.22, C.woodTeak, 2, true);
     for (let px of [gx(6), gx(8)]) addBox(3, px-0.08, y3, gz('G')+0.24, px+0.08, y3t-0.1, gz('F'), C.wallGray, 0, false);
     addBox(3, gx(6)-0.08, y3, gz('E'), gx(6)+0.08, y3t-0.1, gz('D'), C.wallGray, 0, false);
-    addBox(3, gx(4)+0.24, y3, gz('F')-0.08, gx(10)-0.24, y3t-0.1, gz('F')+0.08, C.wallGray, 0, false);
-    addBox(3, gx(4)+0.24, y3, gz('E')-0.08, gx(8), y3t-0.1, gz('E')+0.08, C.wallGray, 0, false);
+    addWallWithDoorZ(3, gx(4)+0.24, gx(10)-0.24, y3, y3t-0.1, gz('F'), gx(5), 1.2, 2.2, C.wallCream);
+    addWallWithDoorZ(3, gx(4)+0.24, gx(8), y3, y3t-0.1, gz('E'), gx(7), 1.2, 2.2, C.wallCream);
+    // Classroom desks inside 3/1 - 3/5
+    for (let cx of [gx(5), gx(7), gx(9)]) {
+      for (let r = 0; r < 2; r++) {
+        addBox(3, cx-1.8, y3+0.70, gz('G')+1.6+r*1.5, cx+1.6, y3+0.76, gz('G')+2.2+r*1.5, C.woodDark, 2, false);
+      }
+    }
     addWindowWallZ(3, gx(8)+0.3, gx(10)-0.3, y3+0.15, y3t-0.25, gz('C'), 3);
     addBox(3, gx(9)+1.3, y3, gz('E'), gx(10)+0.6, y3t, gz('D')-1.2, C.wallWhite, 0, true);
     addBox(3, gx(3), y3+0.4, gz('F'), gx(4), y3+0.55, gz('D'), C.canopyGlass, 1, false);
+    addStairFlight(3, gx(8)+0.4, y3, gz('E')+0.3, 1.35, 3.5, 4.2, 14, -1);
 
-    // FLOOR 4 (+11.10 to +14.60) — 11 HOTEL GUEST ROOMS
+    // ==================== FLOOR 4 (+11.10 to +14.60) — 11 HOTEL GUEST ROOMS ====================
     const y4 = 11.10, y4t = 14.60;
-    addBox(4, gx(4), y4-0.18, gz('G'), gx(10), y4, gz('D'), C.floorWood, 0, true);
-    addBox(4, gx(8), y4-0.18, gz('D'), gx(10), y4, gz('C'), C.floorWood, 0, true);
-    addBox(4, gx(4)+0.2, y4-0.12, gz('F'), gx(9)+1.0, y4+0.02, gz('E'), C.floorMarble, 0, false);
+    addBox(4, gx(4)-0.14, y4-0.22, gz('G')-0.12, gx(10)+0.14, y4, gz('D')+0.14, C.floorWood, 2, true);
+    addBox(4, gx(8)-0.14, y4-0.22, gz('D'), gx(10)+0.14, y4, gz('C')+0.14, C.floorWood, 2, true);
+    // Marble central corridor floor + warm recessed ceiling lights
+    addBox(4, gx(4)+0.2, y4-0.10, gz('F'), gx(9)+1.1, y4+0.02, gz('E'), C.floorMarble, 0, false);
+    for (let lx = gx(4)+2.0; lx <= gx(9); lx += 3.5) {
+      addBox(4, lx-0.25, y4t-0.18, (gz('E')+gz('F'))*0.5-0.25, lx+0.25, y4t-0.12, (gz('E')+gz('F'))*0.5+0.25, C.lampWarm, 4, false);
+    }
+    // Outer side walls
     addBox(4, gx(4), y4, gz('G'), gx(4)+0.24, y4t, gz('D'), C.wallWhite, 0, true);
     addBox(4, gx(10)-0.24, y4, gz('G'), gx(10), y4t, gz('C'), C.wallWhite, 0, true);
-    // Corridor walls with open doorways for walkthrough feel
-    addBox(4, gx(4)+0.24, y4, gz('F')-0.08, gx(10)-0.24, y4t-0.1, gz('F')+0.08, C.wallWhite, 0, false);
-    addBox(4, gx(4)+0.24, y4, gz('E')-0.08, gx(8), y4t-0.1, gz('E')+0.08, C.wallWhite, 0, false);
+
+    // 6 Rear Guest Rooms (4/1 - 4/6, Grid 4-10, Row F-G) with real doorways, beds, TV desks, AC units & balconies
     for (let i = 0; i < 6; i++) {
       const rx0 = gx(4+i), rx1 = gx(5+i);
+      addWallWithDoorZ(4, rx0, rx1, y4, y4t-0.1, gz('F'), rx0+1.1, 0.95, 2.15, C.wallCream);
       if (i > 0) addBox(4, rx0-0.08, y4, gz('G')+1.2, rx0+0.08, y4t-0.1, gz('F'), C.wallGray, 0, false);
-      addWindowWallZ(4, rx0+0.3, rx1-0.3, y4+0.1, y4t-0.35, gz('G')+1.2, 2);
-      addBox(4, rx0+0.15, y4+0.95, gz('G'), rx1-0.15, y4+1.04, gz('G')+0.12, C.frameDark, 0, false);
-      const bx = (rx0+rx1)*0.5;
-      addBox(4, bx-0.95, y4, gz('F')-2.6, bx+0.95, y4+0.52, gz('F')-0.6, C.bedWhite, 0, true);
-      addBox(4, bx-0.95, y4+0.52, gz('F')-2.6, bx+0.95, y4+0.58, gz('F')-1.8, C.bedAccent, 0, false);
+      // Recessed rear glass sliding balcony door
+      addWindowWallZ(4, rx0+0.28, rx1-0.28, y4+0.08, y4t-0.35, gz('G')+1.2, 2);
+      // Balcony vertical steel balusters + top rail + AC condenser (CDU)
+      addBox(4, rx0+0.12, y4+0.98, gz('G')-0.04, rx1-0.12, y4+1.06, gz('G')+0.08, C.frameDark, 7, false);
+      for (let b = rx0+0.3; b < rx1-0.2; b += 0.42) addBox(4, b-0.02, y4, gz('G'), b+0.02, y4+0.98, gz('G')+0.05, C.frameDark, 7, false);
+      addBox(4, rx0+0.18, y4+0.12, gz('G')+0.22, rx0+0.82, y4+0.78, gz('G')+0.62, [0.85,0.86,0.88,1], 7, false);
+      // Furnished Hotel Bed + TV Console
+      addHotelBed(4, (rx0+rx1)*0.5 + 0.1, y4, gz('F')-2.1, -1, false);
+      addBox(4, rx0+0.3, y4, gz('G')+1.4, rx1-0.3, y4+0.68, gz('G')+1.85, C.woodDark, 2, false);
     }
+
+    // 4 Front Guest Rooms (4/7 - 4/10, Grid 4-8, Row D-E) with signature balconies & teak facade panels
     for (let i = 0; i < 4; i++) {
       const rx0 = gx(4+i), rx1 = gx(5+i);
-      if (i > 0) addBox(4, rx0-0.08, y4, gz('E'), rx0+0.08, y4t-0.1, gz('D')-1.1, C.wallGray, 0, false);
-      addWindowWallZ(4, rx0+0.3, rx1-0.3, y4+0.1, y4t-0.35, gz('D')-1.1, 2);
-      addBox(4, rx0+0.12, y4+0.95, gz('D')-0.08, rx1-0.12, y4+1.04, gz('D')+0.04, C.frameDark, 0, false);
-      for (let b = rx0+0.3; b < rx1-0.2; b += 0.45) addBox(4, b-0.02, y4, gz('D')-0.04, b+0.02, y4+0.95, gz('D')+0.02, C.frameDark, 0, false);
-      const bx = (rx0+rx1)*0.5;
-      addBox(4, bx-0.95, y4, gz('E')+0.5, bx+0.95, y4+0.52, gz('E')+2.5, C.bedWhite, 0, true);
-      addBox(4, bx-0.95, y4+0.52, gz('E')+1.7, bx+0.95, y4+0.58, gz('E')+2.5, C.bedAccent, 0, false);
+      addWallWithDoorZ(4, rx0, rx1, y4, y4t-0.1, gz('E'), rx0+1.1, 0.95, 2.15, C.wallCream);
+      if (i > 0) addBox(4, rx0-0.08, y4, gz('E'), rx0+0.08, y4t-0.1, gz('D')-1.15, C.wallGray, 0, false);
+      addWindowWallZ(4, rx0+0.28, rx1-0.28, y4+0.08, y4t-0.35, gz('D')-1.15, 2);
+      // Balcony vertical balustrade railing + AC condenser
+      addBox(4, rx0+0.12, y4+0.98, gz('D')-0.08, rx1-0.12, y4+1.06, gz('D')+0.04, C.frameDark, 7, false);
+      for (let b = rx0+0.28; b < rx1-0.2; b += 0.36) addBox(4, b-0.02, y4, gz('D')-0.04, b+0.02, y4+0.98, gz('D')+0.02, C.frameDark, 7, false);
+      addBox(4, rx0+0.18, y4+0.12, gz('D')-0.72, rx0+0.82, y4+0.78, gz('D')-0.32, [0.85,0.86,0.88,1], 7, false);
+      addHotelBed(4, (rx0+rx1)*0.5 + 0.1, y4, gz('E')+2.0, 1, false);
+      addBox(4, rx0+0.3, y4, gz('D')-1.75, rx1-0.3, y4+0.68, gz('D')-1.30, C.woodDark, 2, false);
     }
-    addBox(4, gx(4)+1.2, y4, gz('D')-0.06, gx(5)+1.3, y4t, gz('D')+0.22, C.woodTeak, 2, true);
-    addBox(4, gx(6)+1.2, y4, gz('D')-0.06, gx(7)+1.3, y4t, gz('D')+0.22, C.woodTeak, 2, true);
-    addWindowWallZ(4, gx(8)+0.3, gx(10)-0.3, y4+0.15, y4t-0.25, gz('C'), 3);
-    addBox(4, gx(8)+1.0, y4, gz('C')-3.4, gx(8)+3.2, y4+0.56, gz('C')-1.2, C.bedWhite, 0, true);
-    addBox(4, gx(8)+1.0, y4+0.56, gz('C')-2.2, gx(8)+3.2, y4+0.62, gz('C')-1.2, C.bedAccent, 0, false);
-    addBox(4, gx(9)+1.3, y4, gz('E'), gx(10)+0.6, y4t, gz('D')-1.2, C.wallWhite, 0, true);
+    // Signature Tall Ribbed Teak Panels with Recessed Window Cutouts (matching A-16!)
+    addBox(4, gx(4)+0.95, y4, gz('D')-0.04, gx(5)+1.55, y4t, gz('D')+0.24, C.woodTeak, 2, true);
+    addBox(4, gx(6)+0.95, y4, gz('D')-0.04, gx(7)+1.55, y4t, gz('D')+0.24, C.woodTeak, 2, true);
+    // Dark horizontal spandrel trim
+    addBox(4, gx(4)-0.08, y4-0.22, gz('D')-0.05, gx(8)+0.08, y4+0.04, gz('D')+0.12, C.wallWhite, 0, true);
 
-    // FLOOR 5 (+14.60 to +17.79)
+    // VIP Suite 4/11 (Grid 8-10, Row C-D) — King Bed, Lounge Sofa, Panoramic Corner Glass
+    addWindowWallZ(4, gx(8)+0.28, gx(10)-0.28, y4+0.12, y4t-0.25, gz('C'), 3);
+    addHotelBed(4, gx(8)+2.4, y4, gz('C')-2.6, 1, true);
+    addBox(4, gx(9)+1.3, y4, gz('C')-2.6, gx(9)+3.2, y4+0.44, gz('C')-1.6, C.sofa, 0, true);
+    addBox(4, gx(9)+1.5, y4, gz('C')-3.4, gx(9)+2.9, y4+0.40, gz('C')-2.8, C.woodDark, 2, false);
+    addBox(4, gx(9)+1.3, y4, gz('E'), gx(10)+0.6, y4t, gz('D')-1.2, C.wallWhite, 0, true);
+    addStairFlight(4, gx(8)+0.4, y4, gz('E')+0.3, 1.35, 3.5, 4.2, 14, -1);
+
+    // ==================== FLOOR 5 (+14.60 to +17.79) — ROOFTOP TERRACE & SEMINAR ====================
     const y5 = 14.60, y5t = 17.79;
-    addBox(5, gx(4), y5-0.18, gz('G'), gx(10), y5, gz('D'), C.floorTile, 0, true);
-    addBox(5, gx(8), y5-0.18, gz('D'), gx(10), y5, gz('C'), C.floorTile, 0, true);
-    addBox(5, gx(4), y5, gz('G'), gx(10), y5+1.15, gz('G')+0.24, C.wallWhite, 0, true);
-    addBox(5, gx(4), y5, gz('G'), gx(4)+0.24, y5+1.15, gz('E'), C.wallWhite, 0, true);
-    addBox(5, gx(10)-0.24, y5, gz('G'), gx(10), y5+1.15, gz('E'), C.wallWhite, 0, true);
+    addBox(5, gx(4)-0.14, y5-0.22, gz('G')-0.12, gx(10)+0.14, y5, gz('D')+0.14, C.floorTile, 0, true);
+    addBox(5, gx(8)-0.14, y5-0.22, gz('D'), gx(10)+0.14, y5, gz('C')+0.14, C.floorTile, 0, true);
+    // Rooftop parapet walls with coping cap
+    addBox(5, gx(4), y5, gz('G'), gx(10), y5+1.15, gz('G')+0.26, C.wallWhite, 0, true);
+    addBox(5, gx(4), y5, gz('G'), gx(4)+0.26, y5+1.15, gz('E'), C.wallWhite, 0, true);
+    addBox(5, gx(10)-0.26, y5, gz('G'), gx(10), y5+1.15, gz('E'), C.wallWhite, 0, true);
+    // Rooftop Seminar Room (Grid 5-8, Row D-E)
     addBox(5, gx(4), y5, gz('D')-0.24, gx(8), y5t, gz('D'), C.wallWhite, 0, true);
     addBox(5, gx(4), y5, gz('E'), gx(4)+0.24, y5t, gz('D'), C.wallWhite, 0, true);
     addBox(5, gx(5), y5, gz('E')-0.2, gx(8), y5t, gz('E'), C.wallWhite, 0, true);
-    addWindowWallZ(5, gx(5)+0.5, gx(8)-0.5, y5+0.2, y5t-0.4, gz('E')-0.1, 4);
-    addBox(5, gx(4)+1.2, y5, gz('D')-0.06, gx(5)+1.3, y5t-0.3, gz('D')+0.22, C.woodTeak, 2, true);
-    addBox(5, gx(6)+1.2, y5, gz('D')-0.06, gx(7)+1.3, y5t-0.3, gz('D')+0.22, C.woodTeak, 2, true);
-    addCylinder(5, gx(4)+1.4, y5, gz('D')-1.6, 0.72, y5+1.9, 10, C.tank, 2);
-    addCylinder(5, gx(4)+1.4, y5, gz('D')-3.4, 0.72, y5+1.9, 10, C.tank, 2);
+    addWindowWallZ(5, gx(5)+0.4, gx(8)-0.4, y5+0.15, y5t-0.38, gz('E')-0.1, 4);
+    addBox(5, gx(4)+0.95, y5, gz('D')-0.04, gx(5)+1.55, y5t-0.25, gz('D')+0.24, C.woodTeak, 2, true);
+    addBox(5, gx(6)+0.95, y5, gz('D')-0.04, gx(7)+1.55, y5t-0.25, gz('D')+0.24, C.woodTeak, 2, true);
+    // Rooftop Stainless Water Tanks (Grid 4-5)
+    addCylinder(5, gx(4)+1.3, y5, gz('D')-1.6, 0.72, y5+1.95, 12, C.tank, 7);
+    addCylinder(5, gx(4)+1.3, y5, gz('D')-3.4, 0.72, y5+1.95, 12, C.tank, 7);
+    // Laundry Room with Washer/Dryer units (Grid 8-10, Row C-E)
     addBox(5, gx(10)-0.24, y5, gz('E'), gx(10), y5t, gz('C'), C.wallWhite, 0, true);
-    addWindowWallZ(5, gx(8)+0.3, gx(10)-0.3, y5+0.15, y5t-0.25, gz('C'), 3);
-    addBox(5, gx(9)+1.3, y5, gz('E'), gx(10)+0.6, 19.10, gz('D')-1.2, C.wallWhite, 0, true);
-    addBox(5, gx(10)-0.1, 0.60, gz('D')-0.4, gx(10)+0.45, 18.6, gz('C')+0.15, C.wallWhite, 0, true);
+    addWindowWallZ(5, gx(8)+0.28, gx(10)-0.28, y5+0.15, y5t-0.25, gz('C'), 3);
+    for (let wz of [gz('C')-1.2, gz('C')-2.2, gz('C')-3.2]) {
+      addBox(5, gx(10)-1.05, y5, wz-0.35, gx(10)-0.32, y5+0.95, wz+0.35, [0.92,0.93,0.95,1], 7, false);
+    }
+    // Tall Elevator Overrun Tower & Architectural Corner Fin Wall (Signature right landmark of A-16)
+    addBox(5, gx(9)+1.3, y5, gz('E'), gx(10)+0.65, 19.15, gz('D')-1.2, C.wallWhite, 0, true);
+    addBox(5, gx(10)-0.10, 0.60, gz('D')-0.4, gx(10)+0.48, 18.7, gz('C')+0.16, C.wallWhite, 0, true);
 
-    // ROOF (Floor 6)
-    addHipRoof(6, gx(4), gz('E')-0.5, gx(9)+1.2, gz('D'), 17.79, 19.388, 0.95, C.roofBrown, C.roofFascia);
-    addHipRoof(6, gx(8), gz('E')-0.3, gx(10)+0.1, gz('C'), 17.79, 19.25, 0.85, C.roofBrown, C.roofFascia);
+    // ==================== FLOOR 6: MAIN TOP HIPPED ROOFS (+17.79 to +19.388) ====================
+    addHipRoof(6, gx(4), gz('E')-0.5, gx(9)+1.2, gz('D'), 17.79, 19.388, 1.0, C.roofBrown, C.roofFascia);
+    addHipRoof(6, gx(8), gz('E')-0.3, gx(10)+0.1, gz('C'), 17.79, 19.25, 0.90, C.roofBrown, C.roofFascia);
   }
 
   buildHotel();
 
-  // ==================== UPLOAD BUFFERS ====================
+  // ==================== UPLOAD GPU BUFFERS ====================
   function makeBuf(arr) {
     const b = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, b);
@@ -1166,7 +1217,7 @@
     { id: 'lbl-kitch',  floor: 1, title: 'ห้องครัวปฏิบัติการ', pos: [(gx(1)+gx(2))*0.5, 3.0, (gz('D')+gz('F'))*0.5], tp: 'restaurant' },
     { id: 'lbl-lobby',  floor: 1, title: 'โถงต้อนรับ (Lobby)', pos: [(gx(4)+gx(6))*0.5, 3.2, (gz('B')+gz('D'))*0.5], tp: 'lobby' },
     { id: 'lbl-lounge', floor: 1, title: 'โถงพักผ่อน', pos: [(gx(6)+gx(8))*0.5, 3.0, (gz('C')+gz('D'))*0.5], tp: 'lobby' },
-    { id: 'lbl-park',   floor: 1, title: 'กันสาด / ลานจอดรถ', pos: [(gx(7)+gx(9))*0.5, 3.9, (gz('A')+gz('B'))*0.5], tp: 'lobby' },
+    { id: 'lbl-park',   floor: 1, title: 'กันสาด / ลานจอดรถ', pos: [(gx(7)+gx(9))*0.5, 4.3, (gz('A')+gz('B'))*0.5], tp: 'lobby' },
     { id: 'lbl-sem2',   floor: 2, title: 'ห้องประชุมสัมมนา + เวที', pos: [(gx(1)+gx(3))*0.5, 6.8, (gz('C')+gz('G'))*0.5], tp: 'seminar' },
     { id: 'lbl-cls2',   floor: 2, title: 'ห้องเรียน 2/1–2/5', pos: [(gx(5)+gx(8))*0.5, 6.8, (gz('E')+gz('G'))*0.5], tp: 'floor3' },
     { id: 'lbl-cls3',   floor: 3, title: 'ห้องเรียน 3/1–3/6', pos: [(gx(5)+gx(8))*0.5, 10.2, (gz('D')+gz('G'))*0.5], tp: 'floor3' },
@@ -1178,43 +1229,33 @@
     { id: 'lbl-laun',   floor: 5, title: 'ห้องซักรีด', pos: [(gx(8)+gx(10))*0.5, 17.0, (gz('C')+gz('D'))*0.5], tp: 'rooftop' }
   ];
 
-  // ==================== WALKTHROUGH TELEPORT POINTS ====================
   const TELEPORTS = {
-    lobby:      { label: 'เดินชม • ชั้น 1 โถงต้อนรับ (Lobby)', pos: [gx(5) + 0.8, 0.60 + 1.65, gz('B') - 0.9], yaw: Math.PI, pitch: -0.04 },
-    restaurant: { label: 'เดินชม • ชั้น 1 ห้องรับประทานอาหาร', pos: [gx(2) - 0.5, 0.60 + 1.65, gz('A') - 1.2], yaw: Math.PI + 0.25, pitch: -0.05 },
-    seminar:    { label: 'เดินชม • ชั้น 2 ห้องประชุมสัมมนา', pos: [gx(2), 4.10 + 1.65, gz('C') - 1.6], yaw: Math.PI, pitch: -0.04 },
-    floor3:     { label: 'เดินชม • ชั้น 3 โถงทางเดินห้องเรียน', pos: [gx(4) + 1.4, 7.60 + 1.65, (gz('E')+gz('F'))*0.5], yaw: Math.PI * 0.5, pitch: -0.03 },
-    floor4:     { label: 'เดินชม • ชั้น 4 โถงห้องพักโรงแรม', pos: [gx(4) + 1.4, 11.10 + 1.65, (gz('E')+gz('F'))*0.5], yaw: Math.PI * 0.5, pitch: -0.03 },
-    vip:        { label: 'เดินชม • ชั้น 4 ห้อง VIP 4/11', pos: [gx(8) + 2.2, 11.10 + 1.65, gz('D') - 0.5], yaw: 0.2, pitch: -0.08 },
-    rooftop:    { label: 'เดินชม • ชั้น 5 ลานดาดฟ้า (Rooftop)', pos: [gx(5) + 1.5, 14.60 + 1.65, gz('F') - 2.0], yaw: 0.45, pitch: -0.06 }
+    lobby:      { label: 'เดินชม • ชั้น 1 โถงต้อนรับ (Lobby)', pos: [gx(5)+0.6, 0.60+1.65, gz('B')-1.1], yaw: Math.PI, pitch: -0.03 },
+    restaurant: { label: 'เดินชม • ชั้น 1 ห้องรับประทานอาหาร', pos: [gx(2)-0.6, 0.60+1.65, gz('A')-1.4], yaw: Math.PI+0.22, pitch: -0.05 },
+    seminar:    { label: 'เดินชม • ชั้น 2 ห้องประชุมสัมมนา', pos: [gx(2), 4.10+1.65, gz('C')-1.8], yaw: Math.PI, pitch: -0.04 },
+    floor3:     { label: 'เดินชม • ชั้น 3 โถงทางเดินห้องเรียน', pos: [gx(4)+1.4, 7.60+1.65, (gz('E')+gz('F'))*0.5], yaw: Math.PI*0.5, pitch: -0.03 },
+    floor4:     { label: 'เดินชม • ชั้น 4 โถงห้องพักโรงแรม', pos: [gx(4)+1.4, 11.10+1.65, (gz('E')+gz('F'))*0.5], yaw: Math.PI*0.5, pitch: -0.03 },
+    vip:        { label: 'เดินชม • ชั้น 4 ห้อง VIP 4/11', pos: [gx(8)+1.0, 11.10+1.65, gz('D')-0.6], yaw: 0.35, pitch: -0.08 },
+    rooftop:    { label: 'เดินชม • ชั้น 5 ลานดาดฟ้า (Rooftop)', pos: [gx(5)+1.5, 14.60+1.65, gz('F')-2.0], yaw: 0.45, pitch: -0.06 }
   };
 
-  // ==================== ZONES DIRECTORY ====================
   const ZONES = [
-    { id: 'overview', name: 'ภาพรวมทั้งอาคาร (Perspective A-16)', floor: 6, level: '+0.60 – +19.39 ม.', desc: 'อาคาร 5 ชั้น สไตล์ไทยร่วมสมัย พร้อมหลังคาปั้นหยาและฟาซาดไม้', cam: { yaw: 0.62, pitch: 0.34, dist: 60, target: [5.5, 7.5, 0] }, tp: 'lobby' },
-    { id: 'lobby', name: 'ชั้น 1 • โถงต้อนรับและล็อบบี้ (Double-Height)', floor: 1, level: '+0.60 ม. (ฝ้า +6.40 ม.)', desc: 'เคาน์เตอร์ประชาสัมพันธ์ โถงพักผ่อน สวนหย่อมหน้าอาคาร และกันสาดเหล็กจอดรถ', cam: { yaw: 0.32, pitch: 0.48, dist: 34, target: [2, 2.5, 5] }, box: [gx(4), 0.6, gz('D'), gx(8), 4.1, gz('A')], tp: 'lobby' },
-    { id: 'restaurant', name: 'ชั้น 1 • ห้องรับประทานอาหารและครัวปฏิบัติการ', floor: 1, level: '+0.60 ม.', desc: 'ศาลาห้องอาหารด้านซ้าย พร้อมเคาน์เตอร์บาร์ ห้องเตรียมอาหาร และห้องครัวฝึกปฏิบัติ', cam: { yaw: -0.58, pitch: 0.50, dist: 30, target: [-13, 2.5, 5] }, box: [gx(1), 0.6, gz('F'), gx(3), 4.1, gz('A')], tp: 'restaurant' },
-    { id: 'seminar', name: 'ชั้น 2 • ห้องประชุมสัมมนาใหญ่และเวที', floor: 2, level: '+4.10 ม.', desc: 'ห้องประชุมสัมมนาพร้อมเวที ห้องควบคุม และระเบียงทางเดินด้านข้าง', cam: { yaw: -0.70, pitch: 0.52, dist: 32, target: [-12, 5.5, -5] }, box: [gx(1), 4.1, gz('G'), gx(4), 7.6, gz('C')], tp: 'seminar' },
-    { id: 'classrooms', name: 'ชั้น 2–3 • ห้องเรียนปฏิบัติการ (2/1–2/5, 3/1–3/6)', floor: 3, level: '+7.60 ม.', desc: 'ห้องเรียน 6 ห้องพร้อมผนังบานเฟี้ยมกระจกอลูมิเนียมปรับขนาดห้องได้', cam: { yaw: 0.45, pitch: 0.56, dist: 34, target: [6, 9.0, -7] }, box: [gx(4), 7.6, gz('G'), gx(10), 11.1, gz('C')], tp: 'floor3' },
-    { id: 'guestrooms', name: 'ชั้น 4 • โซนห้องพักโรงแรม 11 ห้อง + ห้อง VIP', floor: 4, level: '+11.10 ม.', desc: 'ห้องพัก 4/1–4/10, ห้องคอนเนคติ้ง และห้อง VIP 4/11 พร้อมระเบียงส่วนตัวทุกห้อง', cam: { yaw: 0.52, pitch: 0.56, dist: 34, target: [6, 12.5, -7] }, box: [gx(4), 11.1, gz('G'), gx(10), 14.6, gz('C')], tp: 'floor4' },
-    { id: 'rooftop', name: 'ชั้น 5 • ลานดาดฟ้า ห้องสัมมนา และห้องซักรีด', floor: 5, level: '+14.60 ม.', desc: 'ระเบียงดาดฟ้าเปิดโล่ง ห้องสัมมนา ห้องซักรีด (Washer/Dryer) และถังเก็บน้ำ', cam: { yaw: 0.72, pitch: 0.54, dist: 34, target: [6, 15.8, -7] }, box: [gx(4), 14.6, gz('G'), gx(10), 17.8, gz('C')], tp: 'rooftop' }
+    { id: 'overview', name: 'ภาพรวมทั้งอาคาร (Perspective A-16)', floor: 6, level: '+0.60 – +19.39 ม.', desc: 'อาคาร 5 ชั้น สไตล์ไทยร่วมสมัย พร้อมหลังคาปั้นหยา ฟาซาดไม้ และกันสาดโครงถัก', cam: { yaw: 0.62, pitch: 0.34, dist: 60, target: [5.5, 7.5, 0] }, tp: 'lobby' },
+    { id: 'lobby', name: 'ชั้น 1 • โถงต้อนรับและล็อบบี้ (Double-Height)', floor: 1, level: '+0.60 ม. (ฝ้า +6.40 ม.)', desc: 'เคาน์เตอร์ประชาสัมพันธ์ โซฟาพักผ่อน ทางลาดคนพิการ และกันสาดโครงเหล็กถัก', cam: { yaw: 0.32, pitch: 0.48, dist: 34, target: [2, 2.5, 5] }, box: [gx(4), 0.6, gz('D'), gx(8), 4.1, gz('A')], tp: 'lobby' },
+    { id: 'restaurant', name: 'ชั้น 1 • ห้องรับประทานอาหารและครัวปฏิบัติการ', floor: 1, level: '+0.60 ม.', desc: 'ศาลาห้องอาหารพร้อมโต๊ะเก้าอี้ 6 ชุด เคาน์เตอร์บาร์ และครัวฝึกปฏิบัติการ', cam: { yaw: -0.58, pitch: 0.50, dist: 30, target: [-13, 2.5, 5] }, box: [gx(1), 0.6, gz('F'), gx(3), 4.1, gz('A')], tp: 'restaurant' },
+    { id: 'seminar', name: 'ชั้น 2 • ห้องประชุมสัมมนาใหญ่และเวที', floor: 2, level: '+4.10 ม.', desc: 'ห้องประชุมสัมมนาพร้อมเวที โพเดียม แถวโต๊ะสัมมนา และระเบียงทางเดิน', cam: { yaw: -0.70, pitch: 0.52, dist: 32, target: [-12, 5.5, -5] }, box: [gx(1), 4.1, gz('G'), gx(4), 7.6, gz('C')], tp: 'seminar' },
+    { id: 'classrooms', name: 'ชั้น 2–3 • ห้องเรียนปฏิบัติการ (2/1–2/5, 3/1–3/6)', floor: 3, level: '+7.60 ม.', desc: 'ห้องเรียน 6 ห้องพร้อมโต๊ะเรียนและโถงบันไดเชื่อมทุกชั้น', cam: { yaw: 0.45, pitch: 0.56, dist: 34, target: [6, 9.0, -7] }, box: [gx(4), 7.6, gz('G'), gx(10), 11.1, gz('C')], tp: 'floor3' },
+    { id: 'guestrooms', name: 'ชั้น 4 • โซนห้องพักโรงแรม 11 ห้อง + ห้อง VIP', floor: 4, level: '+11.10 ม.', desc: 'ห้องพัก 4/1–4/10 และห้อง VIP 4/11 ครบชุดเตียง หัวเตียง โคมไฟ ระเบียง และ CDU แอร์', cam: { yaw: 0.52, pitch: 0.56, dist: 34, target: [6, 12.5, -7] }, box: [gx(4), 11.1, gz('G'), gx(10), 14.6, gz('C')], tp: 'floor4' },
+    { id: 'rooftop', name: 'ชั้น 5 • ลานดาดฟ้า ห้องสัมมนา และห้องซักรีด', floor: 5, level: '+14.60 ม.', desc: 'ระเบียงดาดฟ้าเปิดโล่ง ห้องสัมมนา ห้องซักรีด และถังเก็บน้ำสแตนเลส', cam: { yaw: 0.72, pitch: 0.54, dist: 34, target: [6, 15.8, -7] }, box: [gx(4), 14.6, gz('G'), gx(10), 17.8, gz('C')], tp: 'rooftop' }
   ];
 
   // ==================== STATE ====================
   const state = {
-    mode: 'orbit', // 'orbit' | 'walk'
-    maxFloor: 6,
-    explode: 0,
-    lightMode: 'day',
-    sunAngle: 42,
-    style: 'shaded',
-    showEdges: true,
-    showLabels: true,
-    autoRotate: false,
-    highlightBox: null,
+    mode: 'orbit', maxFloor: 6, explode: 0, lightMode: 'day', sunAngle: 42,
+    style: 'shaded', showEdges: true, showLabels: true, autoRotate: false, highlightBox: null,
     cam:     { yaw: 0.62, pitch: 0.34, dist: 60, target: [5.5, 7.5, 0] },
     goalCam: { yaw: 0.62, pitch: 0.34, dist: 60, target: [5.5, 7.5, 0] },
-    walk:    { pos: [gx(5), 2.25, gz('B') + 1.2], yaw: Math.PI, pitch: -0.04 }
+    walk:    { pos: [gx(5)+0.6, 2.25, gz('B')-1.1], yaw: Math.PI, pitch: -0.03 }
   };
 
   const CAM_PRESETS = {
@@ -1226,12 +1267,12 @@
     top:   { yaw: 0.00, pitch: 1.48, dist: 64, target: [4.0, 6.0, 0] }
   };
   const LIGHT_THEMES = {
-    day:    { bg: [0.85, 0.91, 0.96], sun: [1.0, 0.97, 0.90], sky: [0.52, 0.64, 0.78], ground: [0.34, 0.35, 0.32], night: 0.0 },
-    sunset: { bg: [0.88, 0.68, 0.56], sun: [1.0, 0.62, 0.35], sky: [0.55, 0.42, 0.52], ground: [0.28, 0.22, 0.20], night: 0.42 },
-    night:  { bg: [0.07, 0.10, 0.17], sun: [0.24, 0.32, 0.48], sky: [0.16, 0.22, 0.36], ground: [0.08, 0.10, 0.15], night: 1.0 }
+    day:    { top: [0.44, 0.68, 0.92], hor: [0.86, 0.92, 0.97], bot: [0.68, 0.74, 0.78], sun: [1.0, 0.97, 0.90], sky: [0.54, 0.66, 0.80], ground: [0.34, 0.35, 0.31], night: 0.0 },
+    sunset: { top: [0.28, 0.25, 0.45], hor: [0.95, 0.64, 0.46], bot: [0.46, 0.32, 0.30], sun: [1.0, 0.60, 0.32], sky: [0.58, 0.43, 0.52], ground: [0.28, 0.21, 0.19], night: 0.45 },
+    night:  { top: [0.03, 0.05, 0.11], hor: [0.10, 0.15, 0.25], bot: [0.04, 0.06, 0.10], sun: [0.22, 0.30, 0.48], sky: [0.16, 0.22, 0.36], ground: [0.07, 0.09, 0.14], night: 1.0 }
   };
 
-  // ==================== BUILD 3D LABEL ELEMENTS ====================
+  // ==================== 3D LABEL ELEMENTS ====================
   const labelsLayer = document.getElementById('labelsLayer');
   const labelEls = ROOM_LABELS.map(item => {
     const el = document.createElement('button');
@@ -1240,11 +1281,10 @@
     el.innerHTML = `<span class="dot"></span><span>${item.title}</span>`;
     el.addEventListener('click', e => {
       e.stopPropagation();
-      if (state.mode === 'walk') {
-        teleportTo(item.tp);
-      } else {
+      if (state.mode === 'walk') teleportTo(item.tp);
+      else {
         setFloor(item.floor);
-        state.goalCam = { yaw: 0.48, pitch: 0.52, dist: 28, target: [item.pos[0] + 2, item.pos[1] - 0.5, item.pos[2]] };
+        state.goalCam = { yaw: 0.48, pitch: 0.52, dist: 28, target: [item.pos[0]+2, item.pos[1]-0.5, item.pos[2]] };
         document.getElementById('activeZoneBadge').textContent = `ชั้น ${item.floor} • ${item.title}`;
       }
     });
@@ -1252,43 +1292,32 @@
     return { item, el };
   });
 
-  // ==================== MODE & TELEPORT ====================
+  // ==================== MODE & CONTROLS ====================
   function setMode(m) {
     state.mode = m;
     document.getElementById('btnModeOrbit').classList.toggle('active', m === 'orbit');
     document.getElementById('btnModeWalk').classList.toggle('active', m === 'walk');
     document.getElementById('walkHud').classList.toggle('visible', m === 'walk');
     if (m === 'walk') {
-      state.autoRotate = false;
-      document.getElementById('autoRotateChk').checked = false;
-      state.explode = 0;
-      document.getElementById('explodeSlider').value = 0;
-      document.getElementById('explodeReadout').textContent = '0%';
-      setFloor(6);
-      state.highlightBox = null;
-      teleportTo('lobby');
+      state.autoRotate = false; document.getElementById('autoRotateChk').checked = false;
+      state.explode = 0; document.getElementById('explodeSlider').value = 0; document.getElementById('explodeReadout').textContent = '0%';
+      setFloor(6); state.highlightBox = null; teleportTo('lobby');
       document.getElementById('hintText').textContent = 'WASD / ลูกศร: เดิน • ลากเมาส์: หันมองรอบตัว 360°';
     } else {
       document.getElementById('hintText').textContent = 'ลากซ้าย: หมุน • ลากขวา/Shift: เลื่อน • สโครล: ซูม';
       document.getElementById('activeZoneBadge').textContent = 'มุมมองภาพรวมทั้งอาคาร';
     }
   }
-
   function teleportTo(key) {
-    const tp = TELEPORTS[key];
-    if (!tp) return;
-    state.walk.pos = [...tp.pos];
-    state.walk.yaw = tp.yaw;
-    state.walk.pitch = tp.pitch;
+    const tp = TELEPORTS[key]; if (!tp) return;
+    state.walk.pos = [...tp.pos]; state.walk.yaw = tp.yaw; state.walk.pitch = tp.pitch;
     document.getElementById('activeZoneBadge').textContent = tp.label;
     document.querySelectorAll('#walkTeleportBar button').forEach(b => b.classList.toggle('active', b.dataset.tp === key));
   }
-
   document.getElementById('btnModeOrbit').addEventListener('click', () => setMode('orbit'));
   document.getElementById('btnModeWalk').addEventListener('click', () => setMode('walk'));
   document.querySelectorAll('#walkTeleportBar button').forEach(b => b.addEventListener('click', () => teleportTo(b.dataset.tp)));
 
-  // ==================== KEYBOARD & ON-SCREEN WALK CONTROLS ====================
   const keys = { fwd: false, back: false, left: false, right: false };
   window.addEventListener('keydown', e => {
     if (state.mode !== 'walk') return;
@@ -1307,24 +1336,17 @@
   });
   document.querySelectorAll('.pad-btn').forEach(btn => {
     const dir = btn.dataset.move;
-    const on = () => { keys[dir] = true; };
-    const off = () => { keys[dir] = false; };
+    const on = () => { keys[dir] = true; }, off = () => { keys[dir] = false; };
     btn.addEventListener('pointerdown', e => { e.preventDefault(); on(); });
-    btn.addEventListener('pointerup', off);
-    btn.addEventListener('pointerleave', off);
-    btn.addEventListener('pointercancel', off);
+    btn.addEventListener('pointerup', off); btn.addEventListener('pointerleave', off); btn.addEventListener('pointercancel', off);
   });
 
-  // ==================== POINTER ORBIT / LOOK ====================
   let dragging = false, dragMode = 'orbit', lastX = 0, lastY = 0, pinchDist = 0;
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('pointerdown', e => {
-    dragging = true;
-    dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
-    lastX = e.clientX; lastY = e.clientY;
-    canvas.setPointerCapture(e.pointerId);
-    state.autoRotate = false;
-    document.getElementById('autoRotateChk').checked = false;
+    dragging = true; dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+    lastX = e.clientX; lastY = e.clientY; canvas.setPointerCapture(e.pointerId);
+    state.autoRotate = false; document.getElementById('autoRotateChk').checked = false;
   });
   canvas.addEventListener('pointermove', e => {
     if (!dragging) return;
@@ -1356,10 +1378,7 @@
     }
   }, { passive: false });
   canvas.addEventListener('touchstart', e => {
-    if (e.touches.length === 2) {
-      dragging = false;
-      pinchDist = Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
-    }
+    if (e.touches.length === 2) { dragging = false; pinchDist = Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY); }
   }, { passive: true });
   canvas.addEventListener('touchmove', e => {
     if (e.touches.length === 2 && state.mode === 'orbit') {
@@ -1369,7 +1388,6 @@
     }
   }, { passive: true });
 
-  // ==================== SIDEBAR UI BINDINGS ====================
   const floorNames = ['ฐานราก/ผังบริเวณ', 'ชั้น 1 (ล็อบบี้/อาหาร)', 'ชั้น 2 (สัมมนา/เรียน)', 'ชั้น 3 (ห้องเรียน)', 'ชั้น 4 (ห้องพักโรงแรม)', 'ชั้น 5 (ดาดฟ้า)', 'ทั้งอาคาร'];
   function setFloor(f) {
     state.maxFloor = f;
@@ -1378,8 +1396,7 @@
   }
   document.querySelectorAll('#floorButtons button').forEach(b => b.addEventListener('click', () => {
     if (state.mode === 'walk') setMode('orbit');
-    state.highlightBox = null;
-    setFloor(Number(b.dataset.floor));
+    state.highlightBox = null; setFloor(Number(b.dataset.floor));
     document.getElementById('activeZoneBadge').textContent = floorNames[Number(b.dataset.floor)];
   }));
   document.getElementById('explodeSlider').addEventListener('input', e => {
@@ -1398,31 +1415,24 @@
     document.querySelectorAll('#lightButtons button').forEach(x => x.classList.toggle('active', x === b));
   }));
   document.getElementById('sunSlider').addEventListener('input', e => {
-    state.sunAngle = Number(e.target.value);
-    document.getElementById('sunReadout').textContent = e.target.value + '°';
+    state.sunAngle = Number(e.target.value); document.getElementById('sunReadout').textContent = e.target.value + '°';
   });
   document.querySelectorAll('#styleButtons button').forEach(b => b.addEventListener('click', () => {
     state.style = b.dataset.style;
     document.querySelectorAll('#styleButtons button').forEach(x => x.classList.toggle('active', x === b));
   }));
   document.getElementById('labelsChk').addEventListener('change', e => {
-    state.showLabels = e.target.checked;
-    labelsLayer.style.display = state.showLabels ? 'block' : 'none';
+    state.showLabels = e.target.checked; labelsLayer.style.display = state.showLabels ? 'block' : 'none';
   });
   document.getElementById('edgesChk').addEventListener('change', e => { state.showEdges = e.target.checked; });
   document.getElementById('autoRotateChk').addEventListener('change', e => { state.autoRotate = e.target.checked; });
   document.getElementById('resetCamBtn').addEventListener('click', () => {
-    setMode('orbit');
-    const p = CAM_PRESETS.iso;
+    setMode('orbit'); const p = CAM_PRESETS.iso;
     state.goalCam = { yaw: p.yaw, pitch: p.pitch, dist: p.dist, target: [...p.target] };
-    state.explode = 0;
-    document.getElementById('explodeSlider').value = 0;
-    document.getElementById('explodeReadout').textContent = '0%';
-    state.highlightBox = null;
-    setFloor(6);
+    state.explode = 0; document.getElementById('explodeSlider').value = 0; document.getElementById('explodeReadout').textContent = '0%';
+    state.highlightBox = null; setFloor(6);
     document.getElementById('activeZoneBadge').textContent = 'มุมมองภาพรวมทั้งอาคาร';
   });
-
   document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
     document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('hidden', p.id !== 'tab-' + btn.dataset.tab));
@@ -1436,9 +1446,8 @@
     card.className = 'zone-card';
     card.innerHTML = `<div class="zone-name">${z.name}</div><div class="zone-lvl">${z.level}</div><div class="zone-desc">${z.desc}</div>`;
     card.addEventListener('click', () => {
-      if (state.mode === 'walk') {
-        teleportTo(z.tp);
-      } else {
+      if (state.mode === 'walk') teleportTo(z.tp);
+      else {
         setFloor(z.floor);
         state.goalCam = { yaw: z.cam.yaw, pitch: z.cam.pitch, dist: z.cam.dist, target: [...z.cam.target] };
         state.highlightBox = z.box || null;
@@ -1450,6 +1459,12 @@
   });
 
   // ==================== RENDER LOOP ====================
+  const locSky = {
+    aQuad: gl.getAttribLocation(skyProg, 'aQuad'),
+    uTopCol: gl.getUniformLocation(skyProg, 'uTopCol'),
+    uHorCol: gl.getUniformLocation(skyProg, 'uHorCol'),
+    uBotCol: gl.getUniformLocation(skyProg, 'uBotCol')
+  };
   const locMesh = {
     aPos: gl.getAttribLocation(meshProg, 'aPos'), aNorm: gl.getAttribLocation(meshProg, 'aNorm'),
     aColor: gl.getAttribLocation(meshProg, 'aColor'), aMat: gl.getAttribLocation(meshProg, 'aMat'),
@@ -1525,27 +1540,39 @@
     }
 
     const theme = LIGHT_THEMES[state.lightMode];
-    const bg = state.style === 'arch' ? [0.94, 0.95, 0.97] : theme.bg;
-    gl.clearColor(bg[0], bg[1], bg[2], 1.0);
+    const isArch = state.style === 'arch';
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.DEPTH_TEST);
 
-    const proj = M4.perspective(fov, canvas.width / Math.max(1, canvas.height), 0.15, 300);
+    // 0. Draw Atmospheric Sky Gradient
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    gl.useProgram(skyProg);
+    gl.uniform3fv(locSky.uTopCol, isArch ? [0.92,0.94,0.97] : theme.top);
+    gl.uniform3fv(locSky.uHorCol, isArch ? [0.96,0.97,0.99] : theme.hor);
+    gl.uniform3fv(locSky.uBotCol, isArch ? [0.89,0.91,0.94] : theme.bot);
+    gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf);
+    gl.enableVertexAttribArray(locSky.aQuad);
+    gl.vertexAttribPointer(locSky.aQuad, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+    gl.enable(gl.DEPTH_TEST);
+    const proj = M4.perspective(fov, canvas.width / Math.max(1, canvas.height), 0.15, 320);
     const view = M4.lookAt(eye, target, [0, 1, 0]);
     const vp = M4.multiply(proj, view);
 
     const sRad = state.sunAngle * Math.PI / 180;
     const sunDir = [Math.cos(sRad) * 0.72, 0.68, Math.sin(sRad) * 0.72];
 
+    // 1. Opaque Pass
     gl.useProgram(meshProg);
     gl.uniform3fv(locMesh.uSunDir, sunDir);
     gl.uniform3fv(locMesh.uSunColor, theme.sun);
     gl.uniform3fv(locMesh.uSkyColor, theme.sky);
     gl.uniform3fv(locMesh.uGroundColor, theme.ground);
     gl.uniform3fv(locMesh.uCamPos, eye);
-    gl.uniform3fv(locMesh.uFogColor, bg);
+    gl.uniform3fv(locMesh.uFogColor, isArch ? [0.95,0.96,0.98] : theme.hor);
     gl.uniform1f(locMesh.uNightFactor, theme.night);
-    gl.uniform1f(locMesh.uArchMode, state.style === 'arch' ? 1.0 : 0.0);
+    gl.uniform1f(locMesh.uArchMode, isArch ? 1.0 : 0.0);
 
     const isXray = state.style === 'xray';
     if (isXray) {
@@ -1562,6 +1589,7 @@
       drawMeshGroup(gpuBuckets[f].opaque);
     }
 
+    // 2. Transparent Glass & Contact Shadow Pass
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     gl.uniform1f(locMesh.uXrayAlpha, isXray ? 0.35 : 1.0);
     for (let f = 0; f <= state.maxFloor; f++) {
@@ -1573,18 +1601,18 @@
     }
     gl.depthMask(true);
 
-    if (state.showEdges || state.style === 'arch' || isXray) {
+    // 3. Architectural Edge Lines
+    if (state.showEdges || isArch || isXray) {
       gl.useProgram(lineProg);
       gl.disableVertexAttribArray(locMesh.aNorm);
       gl.disableVertexAttribArray(locMesh.aColor);
       gl.disableVertexAttribArray(locMesh.aMat);
       const edgeCol = isXray
         ? [0.20, 0.72, 0.96, 0.65]
-        : (state.lightMode === 'night' ? [0.10, 0.14, 0.22, 0.50] : [0.16, 0.18, 0.22, state.style === 'arch' ? 0.55 : 0.24]);
+        : (state.lightMode === 'night' ? [0.10, 0.14, 0.22, 0.45] : [0.16, 0.18, 0.22, isArch ? 0.55 : 0.20]);
       gl.uniform4fv(locLine.uColor, edgeCol);
       for (let f = 0; f <= state.maxFloor; f++) {
-        const eb = gpuBuckets[f].edges;
-        if (!eb) continue;
+        const eb = gpuBuckets[f].edges; if (!eb) continue;
         const yOff = f > 0 ? f * state.explode * 3.8 : 0;
         gl.uniformMatrix4fv(locLine.uMVP, false, M4.multiply(vp, M4.translate(0, yOff, 0)));
         gl.bindBuffer(gl.ARRAY_BUFFER, eb.pos);
@@ -1594,6 +1622,7 @@
       }
     }
 
+    // 4. Active Zone Highlight
     if (state.highlightBox && state.mode === 'orbit') {
       const [x0, y0, z0, x1, y1, z1] = state.highlightBox;
       const yOff = state.maxFloor > 0 ? Math.min(state.maxFloor, Math.round((y0 - 0.6)/3.5) + 1) * state.explode * 3.8 : 0;
@@ -1608,25 +1637,19 @@
       gl.drawArrays(gl.LINES, 0, 24);
     }
 
-    // Update 3D Projected Room Labels
+    // 5. Update 3D Room Labels
     if (state.showLabels) {
       const cw = canvas.clientWidth, ch = canvas.clientHeight;
       for (const { item, el } of labelEls) {
         if (item.floor > state.maxFloor) { el.style.display = 'none'; continue; }
         const yOff = item.floor * state.explode * 3.8;
         const py = item.pos[1] + yOff;
-        // In walkthrough mode, only show labels near current floor height
         if (state.mode === 'walk' && Math.abs(py - eye[1]) > 3.2) { el.style.display = 'none'; continue; }
         const p = M4.project(vp, item.pos[0], py, item.pos[2]);
-        if (!p || p.ndcX < -1.05 || p.ndcX > 1.05 || p.ndcY < -1.05 || p.ndcY > 1.05) {
-          el.style.display = 'none';
-          continue;
-        }
-        const sx = (p.ndcX * 0.5 + 0.5) * cw;
-        const sy = (-p.ndcY * 0.5 + 0.5) * ch;
+        if (!p || p.ndcX < -1.05 || p.ndcX > 1.05 || p.ndcY < -1.05 || p.ndcY > 1.05) { el.style.display = 'none'; continue; }
         el.style.display = 'inline-flex';
-        el.style.left = sx + 'px';
-        el.style.top = sy + 'px';
+        el.style.left = ((p.ndcX * 0.5 + 0.5) * cw) + 'px';
+        el.style.top  = ((-p.ndcY * 0.5 + 0.5) * ch) + 'px';
         const op = state.maxFloor < 6 && item.floor < state.maxFloor ? 0.55 : Math.max(0.45, Math.min(1, 1.25 - p.w / 95));
         el.style.opacity = op.toFixed(2);
       }
